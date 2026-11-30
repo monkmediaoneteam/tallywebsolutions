@@ -20,7 +20,7 @@ import Price from "@/components/Price";
 import RichText from "@/components/RichText";
 import { isBundle } from "@/lib/bundles";
 import { bundleParts } from "@/lib/bundle-data";
-import BookTabs from "@/components/product/BookTabs";
+import StickyBuy from "@/components/product/StickyBuy";
 import ShareButton from "@/components/product/ShareButton";
 import WishlistButton from "@/components/WishlistButton";
 import BuyNow from "@/components/BuyNow";
@@ -81,7 +81,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span>{inside.length > 0 ? <><Link href="/bundles">Bundles</Link><span aria-hidden="true">/</span></> : category && <><Link href={`/category/${category.slug}`}>{category.name}</Link><span aria-hidden="true">/</span></>}<span aria-current="page">{book.title}</span></nav>
       <article className="product-main">
         <div className="product-gallery">
-          <div className="gallery-stage plate surface-lit"><Morph name={morphName(book.slug)}><ProductTile src={book.cover} title={book.title} sizes="(max-width: 900px) 90vw, 440px" priority /></Morph></div>
+          <div className="gallery-stage"><Morph name={morphName(book.slug)}><ProductTile src={book.cover} title={book.title} sizes="(max-width: 900px) 90vw, 440px" priority /></Morph></div>
           {sample && <SampleViewer href={sample} title={book.title} />}
         </div>
         <div className="product-info enter">
@@ -91,10 +91,11 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           <ul className="tag-row">{category && <li><Link className="chip" href={`/category/${category.slug}`}>{category.name}</Link></li>}
             {inside.length > 0 ? <li><span className="chip">Bundle · {inside.length} TDLs</span></li> : book.file_format && <li><span className="chip">{book.file_format}</span></li>}
           </ul>
-          <div className="buy-panel surface surface-lit">
+          {view.highlights.length > 0 && <ul className="key-points">{view.highlights.slice(0, 5).map((h, i) => <li key={i}><BadgeCheck size={18} aria-hidden="true" /><span>{h}</span></li>)}</ul>}
+          <div className="buy-box">
             <Price book={view} size="page" />
             {view.offers.length > 0 && <ul className="offer-chips" aria-label="Offers">{view.offers.map((o) => <li key={o}><TicketPercent size={15} aria-hidden="true" />{o}</li>)}</ul>}
-            <div className="buy-row"><BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} />
+            <div className="buy-row" data-buy-row><BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} />
               <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} saveable={view.saveable} variant="page" /></div>
             {!enabled && <p className="notice">Ordering opens soon. Save it for later.</p>}
             <ul className="ticks">{[[Download, inside.length ? "One ZIP with every TDL" : "Instant download"], [Lock, "Secure payment"], [BadgeCheck, "Licensed to you"], [Lifetime, "Lifetime validity"]].map(([Icon, label]) =>
@@ -104,7 +105,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
         </div>
       </article>
       <SectionList list={sectionsAt(banners, "product-below-details")} wrap="section" />
-      <BookTabs tabs={tabs} />
+      <div className="product-sections">{tabs.map((t) => <section key={t.id} id={t.id} className="psec"><h2>{t.label}</h2>{t.content}</section>)}</div>
       {inside.length > 0 && <div className="section"><h2 className="pack-inside">Inside this bundle · {inside.length} TDLs</h2>
         <ul className="pack-grid">{inside.map((b) => <li key={b.slug}><BookCard book={b} enabled={enabled} /></li>)}</ul></div>}
       <SectionList list={sectionsAt(banners, "product-below-tabs")} wrap="section" />
@@ -112,5 +113,6 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
       {similar.length > 0 && <div className="section"><Carousel title="Similar add-ons" href={category ? `/category/${category.slug}` : "/search"}>{similar.map((b) => <BookCard key={b.slug} book={b} enabled={enabled} />)}</Carousel></div>}
       <RecentlyViewed current={book.slug} />
     </div>
+    <StickyBuy><Price book={view} /><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} saveable={view.saveable} variant="page" /></StickyBuy>
   </div>;
 }

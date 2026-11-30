@@ -14,7 +14,7 @@ export type PublicBook = Pick<ReadingBook,
 > & { highlights: string[]; saleable: boolean; saveable: boolean; category_slug: string | null; release_date: string | null;
   price: number; regular: number; onSale: boolean; saving: number; comingSoon: boolean;
   /** Badges of live offers on this book, filled by the store loaders; [] when none. */
-  offers: string[] };
+  offers: string[]; /** True for a bundle: one product that holds several TDLs. */ isBundle?: boolean };
 
 const day = (value: unknown) => value == null ? null : value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
 
@@ -29,5 +29,6 @@ export function publicBook(book: ReadingBook, now: Date = new Date()): PublicBoo
     highlights: Array.isArray(book.highlights) ? book.highlights : [],
     saleable: isSaleable(book), saveable: visibleBook(book),
     category_slug: book.category_slug ?? null, release_date: release,
-    ...currentPrice(book, now), comingSoon: !!release && release > now.toISOString().slice(0, 10), offers: [] };
+    ...currentPrice(book, now), comingSoon: !!release && release > now.toISOString().slice(0, 10), offers: [],
+    isBundle: !!(book.facts?._bundle_of || book.facts?._pack_of) };
 }

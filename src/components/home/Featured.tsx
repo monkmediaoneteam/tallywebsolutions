@@ -1,6 +1,7 @@
 import BookCard from "../BookCard";
 import Link from "next/link";
 import Carousel from "../Carousel";
+import TabbedRails from "./TabbedRails";
 import type { PublicBook } from "../book-data";
 import type { Home } from "@/lib/home";
 
@@ -18,6 +19,9 @@ export default function Featured({ books, rails, enabled, gridHeading = "Shop th
   const seen = new Set<string>();
   const once = (slug: string) => (seen.has(slug) ? false : (seen.add(slug), true));
   // A row needs at least four books; one or two cards in a full-width row reads as broken.
-  return <>{rails.filter((r) => r.books.length >= 4).map((r) => <div className="wrap section" key={r.key} data-card={cardWidth !== 216 ? "" : undefined} style={cardWidth !== 216 ? { "--card": `${cardWidth}px` } as React.CSSProperties : undefined}><Carousel title={r.title} tagline={r.tagline} href={r.href}>
+  const full = rails.filter((r) => r.books.length >= 4);
+  if (full.length >= 2) return <TabbedRails heading="Featured add-ons" tabs={full.map((r) => ({ key: r.key, title: r.title, tagline: r.tagline, href: r.href,
+    cards: r.books.map((b) => <BookCard key={b.slug} book={b} enabled={enabled} morph={false} />) }))} />;
+  return <>{full.map((r) => <div className="wrap section" key={r.key} data-card={cardWidth !== 216 ? "" : undefined} style={cardWidth !== 216 ? { "--card": `${cardWidth}px` } as React.CSSProperties : undefined}><Carousel title={r.title} tagline={r.tagline} href={r.href}>
     {r.books.map((b) => <BookCard key={b.slug} book={b} enabled={enabled} morph={once(b.slug)} />)}</Carousel></div>)}</>;
 }

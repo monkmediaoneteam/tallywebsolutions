@@ -1,5 +1,6 @@
 import BookCard from "../BookCard";
 import Carousel from "../Carousel";
+import PickOne from "./PickOne";
 import type { PublicBook } from "../book-data";
 import type { Collection } from "@/lib/content";
 import { plainText } from "@/lib/rich-text";
@@ -16,10 +17,13 @@ export default function CollectionRows({ collections, books, enabled, heading, s
   if (!rows.length) return null;
   return <>
     {heading && <div className="wrap section pack-intro"><h2>{heading}</h2>{subheading && <p>{subheading}</p>}</div>}
-    {rows.map(({ c, bundle, items }) => <div className="wrap section" key={c.slug} data-card={cardWidth !== 216 ? "" : undefined}
+    {rows.map(({ c, bundle, items }) => <div className={`wrap section${bundle ? " spotlight" : ""}`} key={c.slug} data-card={cardWidth !== 216 ? "" : undefined}
       style={cardWidth !== 216 ? { "--card": `${cardWidth}px` } as React.CSSProperties : undefined}>
-      <Carousel title={c.title} tagline={plainText(c.description) || undefined} href={bundle ? `/products/${encodeURIComponent(c.slug)}` : undefined}>
-        {[...(bundle ? [bundle] : []), ...items].map((b) => <BookCard key={b.slug} book={b} enabled={enabled} morph={false} />)}</Carousel>
+      {bundle && <div className="spot-bundle"><p className="spot-label">Bundle · includes the {items.length} add-ons on the right</p><PickOne self={bundle.slug} bundle={bundle.slug} items={items.map((i) => i.slug)}><BookCard book={bundle} enabled={enabled} morph={false} /></PickOne></div>}
+      <Carousel title={c.title} tagline={bundle ? `Everything here is already inside the bundle. ${plainText(c.description) || ""}`.trim() : plainText(c.description) || undefined} href={bundle ? `/products/${encodeURIComponent(c.slug)}` : undefined}>
+        {items.map((b) => bundle
+          ? <PickOne key={b.slug} self={b.slug} bundle={bundle.slug} items={items.map((i) => i.slug)}><BookCard book={b} enabled={enabled} morph={false} /></PickOne>
+          : <BookCard key={b.slug} book={b} enabled={enabled} morph={false} />)}</Carousel>
     </div>)}
   </>;
 }
