@@ -21,7 +21,9 @@ export default async function AdminLogin({
 
   return (
     <div className="wrap grid min-h-[70vh] max-w-[420px] place-content-center py-20">
-      <p className="eyebrow mb-4">{STORE.name}</p>
+      <div className="mb-6">
+        <img src="/assets/tallysync-logo.png" alt={STORE.name} style={{ height: 42, width: "auto", objectFit: "contain" }} />
+      </div>
       <h1 className="title title-lg mb-2">Admin sign in</h1>
       <hr className="gold-rule mb-8" />
 

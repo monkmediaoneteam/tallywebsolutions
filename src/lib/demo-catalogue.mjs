@@ -18,7 +18,7 @@ const TITLES = {
   'reports-dashboards': ['Stock Dashboard with Item Images', 'Item-wise Sales Register', 'Item-wise Purchase Register', 'Group Voucher Columnar Report', 'Company Summary Dashboard', 'Party-wise Profit Report', 'Daily Sales Snapshot', 'Ledger Statement with Balances', 'Multi-company MIS Report'],
   'inventory-manufacturing': ['Barcode Scan Item Merge in POS', 'Godown Name in Stock Summary', 'Stock Group on Vouchers', 'Batch-wise Stock Report', 'Reorder Level Alerts', 'Manufacturing Journal Helper', 'Stock Valuation Snapshot', 'Physical Stock Count Sheet', 'Bill of Materials Lookup'],
 };
-const AUTHORS = ['Tallywebsolutions'];
+const AUTHORS = ['TallySync'];
 const LANGUAGES = ['English', 'English', 'Hindi', 'Gujarati', 'Marathi', 'English'];
 const slugify = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const escapeXml = value => value.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
@@ -63,7 +63,7 @@ export function demoCatalogue(now = new Date()) {
         sale_price_inr: n % 3 === 0 ? Math.round(price * 0.8 / 100) * 100 : null,
         release_date: n % 11 === 0 ? day(10 + n) : day(-30 - n), language: LANGUAGES[n % LANGUAGES.length],
         file_format: 'PDF', pages: null, year: 2020 + (n % 6),
-        publisher: 'Tallywebsolutions', facts: { _demo: 'true' }, sort: 100 + n,
+        publisher: 'TallySync', facts: { _demo: 'true' }, sort: 100 + n,
       });
       n++;
     }
