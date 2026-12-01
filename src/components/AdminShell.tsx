@@ -48,10 +48,9 @@ export default function AdminShell({
   return (
     <div className="admin-metis">
       <header className="am-header">
-        <div className="am-brand">
-          <span className="am-brand-mark" aria-hidden="true">{STORE.name.slice(0, 1)}</span>
-          <span>{STORE.name}</span>
-        </div>
+        <Link href="/admin" className="am-brand" aria-label={`${STORE.name} admin`}>
+          <img src="/assets/tallysync-logo.png" alt={STORE.name} style={{ height: 32, width: "auto", objectFit: "contain" }} />
+        </Link>
         <form className="am-search" role="search" action="/admin/products" method="get">
           <Search size={16} aria-hidden="true" />
           <label className="sr-only" htmlFor="am-search-input">Search admin</label>

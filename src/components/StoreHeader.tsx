@@ -60,7 +60,7 @@ export default function StoreHeader({ name, nav, announcement }: {
       <nav className="utility-links" aria-label="Help"><Link href="/library">Track order</Link><Link href="/delivery-policy">Help</Link></nav>
     </div></div>
     <div className="wrap header-row">
-      <Link href="/" className="logo" aria-label={`${name}, home`}><span className="logo-word"><img src="/assets/tally-logo.webp" alt={brand} style={{ height: 40, width: "auto" }} /></span>{by && <span className="eyebrow">By {by}</span>}</Link>
+      <Link href="/" className="logo" aria-label={`${name}, home`}><span className="logo-word"><img src="/assets/tallysync-logo.png" alt={brand} style={{ height: 40, width: "auto", objectFit: "contain" }} /></span>{by && <span className="eyebrow">By {by}</span>}</Link>
       <MainNav nav={nav} />
       <SearchBox />
       <nav className="header-icons" aria-label="Your account">
