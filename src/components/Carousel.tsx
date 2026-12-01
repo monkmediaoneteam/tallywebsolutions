@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-export default function Carousel({ title, tagline, href, label, children }: { title: string; tagline?: string; href?: string; label?: string; children: ReactNode }) {
+export default function Carousel({ title, tagline, href, label, headLeft, children }: { title: string; tagline?: string; href?: string; label?: string; headLeft?: ReactNode; children: ReactNode }) {
   const track = useRef<HTMLUListElement>(null);
   const drag = useRef<{ x: number; left: number; last: number; t: number; v: number; moved: boolean } | null>(null);
   const suppress = useRef(false);
@@ -35,7 +35,7 @@ export default function Carousel({ title, tagline, href, label, children }: { ti
   const items = Children.toArray(children);
   if (!items.length) return null;
   return <section className="carousel" aria-label={label ?? title}>
-    <div className="section-head reveal"><div><h2>{title}</h2>{tagline && <p>{tagline}</p>}</div>
+    <div className="section-head reveal">{headLeft ?? <div><h2>{title}</h2>{tagline && <p>{tagline}</p>}</div>}
       <div className="section-actions">
         {!(edges.start && edges.end) && <>
           <button type="button" className="round-btn" onClick={() => page(-1)} disabled={edges.start} aria-label={`Previous in ${title}`}><ChevronLeft size={19} aria-hidden="true" /></button>

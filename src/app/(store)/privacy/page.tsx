@@ -7,7 +7,7 @@ export default function Page() {
   return (
     <Legal title="Privacy Policy">
       <SeoHead path="/privacy" />
-      <p>We collect only what is needed to deliver a book you have paid for: your
+      <p>We collect only what is needed to deliver the add-on you have paid for: your
       name, email address, phone number, and the record of your order.</p>
       <p>Payments are processed by Razorpay. We never see or store your card,
       UPI or bank details.</p>

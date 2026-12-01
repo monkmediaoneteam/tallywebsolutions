@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import type { Banner, PlacedSection } from "@/lib/home";
 import { ratio } from "@/lib/banner-sections";
@@ -17,11 +17,11 @@ function Art({ item, eager, hidden }: { item: Item; eager: boolean; hidden?: boo
   if (!item.image) return <div className="banner-item is-empty" hidden={hidden} aria-hidden="true" />;
   const picture = <picture>
     {item.mobileImage && <source media="(max-width: 640px)" srcSet={item.mobileImage} />}
-    <img src={item.image} alt={item.alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} style={{ ...(item.fit ? { objectFit: item.fit } : {}), ...(item.focus ? { objectPosition: focusPosition(item.focus) } : {}) }} />
+    <img draggable={false} src={item.image} alt={item.alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} style={{ ...(item.fit ? { objectFit: item.fit } : {}), ...(item.focus ? { objectPosition: focusPosition(item.focus) } : {}) }} />
   </picture>;
   const className = `banner-item${item.mobileImage ? " has-mobile" : ""}`;
   return item.href
-    ? <Link href={item.href} className={className} aria-label={item.alt || undefined} tabIndex={hidden ? -1 : undefined} hidden={hidden}>{picture}</Link>
+    ? <Link href={item.href} draggable={false} className={className} aria-label={item.alt || undefined} tabIndex={hidden ? -1 : undefined} hidden={hidden}>{picture}</Link>
     : <div className={className} hidden={hidden}>{picture}</div>;
 }
 
@@ -55,9 +55,16 @@ export default function BannerSectionView({ placed, wrap = "", eager = false, fa
   const style = { "--ratio": adapt ? "auto" : ratio(section.width, section.height), "--mratio": adapt ? "auto" : ratio(section.mobileWidth, section.mobileHeight),
     "--cols": section.columns, "--fit": adapt ? "contain" : section.fit } as CSSProperties;
   const go = (step: number) => setIndex((i) => (i + step + items.length) % items.length);
+  // Swipe (touch or mouse drag) moves to the next or previous banner; a swipe never opens the banner link.
+  const start = useRef<number | null>(null);
+  const swiped = useRef(false);
   const body = <section className={`banner-section layout-${section.layout}`} style={style} data-fit={section.fit} data-section={section.key} data-position={section.position} aria-label={section.name}
     aria-roledescription={carousel ? "carousel" : undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-    onFocusCapture={() => setHover(true)} onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHover(false); }}>
+    onFocusCapture={() => setHover(true)} onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHover(false); }}
+    onPointerDown={(e) => { if (carousel) { start.current = e.clientX; swiped.current = false; } }}
+    onPointerUp={(e) => { if (!carousel || start.current === null) return; const dx = e.clientX - start.current; start.current = null; if (Math.abs(dx) > 40) { swiped.current = true; go(dx < 0 ? 1 : -1); } }}
+    onPointerCancel={() => { start.current = null; }}
+    onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}>
     {shown.map((item, i) => <Art key={item.key} item={item} eager={eager && i === 0} hidden={carousel ? i !== index % items.length : undefined} />)}
     {carousel && <div className="banner-controls">
       <button type="button" className="round-btn" onClick={() => go(-1)} aria-label="Previous banner"><ChevronLeft size={17} aria-hidden="true" /></button>

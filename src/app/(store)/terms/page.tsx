@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <Legal title="Terms of Use">
       <SeoHead path="/terms" />
-      <p>These terms govern the purchase of digital add-ons through {STORE.name}.</p>
+      <p>These terms govern the purchase of digital add-ons through {STORE.name}, a selling platform run by TallySync (formerly TallyWebSolutions and TallySync). {STORE.name} is not a single shop: products are listed by their sellers. Read the <a href="/platform-policy" className="underline">Platform Policy</a> for how the platform and its sellers work.</p>
       <p><strong>Your licence.</strong> Buying an add-on grants you a personal,
       non-transferable licence to use it in your own TallyPrime. You may keep copies for your own use.
       You may not redistribute, resell, upload or publish the file.</p>

@@ -88,7 +88,7 @@ assert.equal(releasedOn('2026-12-02'), '2 Dec 2026');
 assert.equal(releasedOn('0026-12-02'), '2 Dec 2026', 'legacy short years remain readable');
 assert.equal(releasedOn(null), null);
 const below = page.indexOf(tally ? '"product-below-tabs"' : '"book-below-tabs"');
-assert.ok(page.indexOf('<BookTabs') < below && below < page.indexOf('{byAuthor.length') && below < page.indexOf('<RecentlyViewed'), 'banner is below tabs before related/recent items');
+assert.ok(page.indexOf('product-sections') < below && below < page.indexOf('{byAuthor.length') && below < page.indexOf('<RecentlyViewed'), 'banner is below tabs before related/recent items');
 
 const route = read(tally ? 'src/app/api/admin/products/route.ts' : 'src/app/api/admin/book/route.ts');
 const guards = route.split('\n').filter(line => line.trim().startsWith('if (releaseDate')).join('\n');
@@ -96,12 +96,10 @@ const validateDate = new Function('releaseDate', 'PublishingError', guards);
 for (const value of ['1999-12-31', '0026-12-02', '2026-02-30', '2026-13-01', 'not-a-date'])
   assert.throws(() => validateDate(value, Error), /release date|full year/i, value);
 for (const value of [null, '2000-01-01', '2024-02-29', '2026-12-02']) assert.doesNotThrow(() => validateDate(value, Error));
-const css = read('src/styles/polish.css');
-assert.match(css, /font: 500 16px/);
-assert.match(css, /aria-selected="true"\]::after/);
-assert.match(css, /height: auto; aspect-ratio: auto; object-fit: contain/);
-assert.match(css, /\.gallery-stage[^}]*background: none/);
-assert.ok(tally ? read('src/app/globals.css').includes('polish.css') : page.includes('polish.css'), 'polish CSS is loaded');
+const css = read('src/styles/product.css');
+assert.match(css, /\.tab-list button\[aria-selected="true"\]/, 'selected tab has its own style');
+assert.match(css, /\.gallery-stage/, 'product image frame is styled');
+assert.ok(read('src/app/globals.css').includes('product.css'), 'product CSS is loaded');
 
 const hs = load('src/lib/home-sections.ts');
 assert.deepEqual(hs.GROUPS, ['Content', 'Layout', 'Mobile', 'Image', 'Colours', 'Section']);

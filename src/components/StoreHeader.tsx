@@ -5,7 +5,7 @@ import { Heart, PackageCheck, ShoppingBag, UserRound, Zap } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
-import CategoryBar from "./CategoryBar";
+import { ChipRow, MainNav } from "./CategoryBar";
 import SearchBox from "./SearchBox";
 import { useWishlist } from "./WishlistProvider";
 import type { NavCategory } from "@/lib/navigation";
@@ -43,7 +43,7 @@ function useScrollingDown(after = 160) {
   return down;
 }
 
-export default function StoreHeader({ name, nav, announcement, previews = {} }: {
+export default function StoreHeader({ name, nav, announcement }: {
   name: string; nav: { primary: NavCategory[]; more: NavCategory[] }; announcement: { title: string; link_url: string | null } | null; previews?: Record<string, Preview[]>;
 }) {
   const { slugs, ready } = useCart();
@@ -61,6 +61,7 @@ export default function StoreHeader({ name, nav, announcement, previews = {} }: 
     </div></div>
     <div className="wrap header-row">
       <Link href="/" className="logo" aria-label={`${name}, home`}><span className="logo-word"><img src="/assets/tallysync-logo.png" alt={brand} style={{ height: 40, width: "auto", objectFit: "contain" }} /></span>{by && <span className="eyebrow">By {by}</span>}</Link>
+      <MainNav nav={nav} />
       <SearchBox />
       <nav className="header-icons" aria-label="Your account">
         <Link href="/library" aria-label="Your account and library"><UserRound size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Account</span></Link>
@@ -71,6 +72,6 @@ export default function StoreHeader({ name, nav, announcement, previews = {} }: 
         </Link>
       </nav>
     </div>
-    <CategoryBar nav={nav} previews={previews} />
+    <ChipRow nav={nav} />
   </header>;
 }

@@ -1,10 +1,20 @@
+/* Motion: the few animations the storefront uses. Everything respects reduced motion (tokens.css). */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes skeleton { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
 @layer components {
-  .cover-fallback { display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 16px; background: var(--bg-2);
-    color: var(--ink-soft); font-weight: 500; text-align: center; letter-spacing: -.01em; }
+  .enter > * { animation: rise .7s var(--ease-out) backwards; }
+  .enter > *:nth-child(1) { animation-delay: .04s; } .enter > *:nth-child(2) { animation-delay: .11s; }
+  .enter > *:nth-child(3) { animation-delay: .18s; } .enter > *:nth-child(4) { animation-delay: .25s; } .enter > *:nth-child(5) { animation-delay: .32s; }
+  .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
+  .js .reveal[data-in] { opacity: 1; transform: none; }
+  .skeleton { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--bg-3) 25%, #f4f5fa 50%, var(--bg-3) 75%); background-size: 200% 100%; animation: skeleton 1.4s linear infinite; }
 }
-::view-transition-group(.morph) { animation-duration: 450ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-::view-transition-image-pair(.morph) { animation-name: via-blur; }
-@keyframes via-blur { 30% { filter: blur(2px); } }
+::view-transition-group(.morph) { animation-duration: 450ms; animation-timing-function: var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
+  .enter > * { animation: none; }
+  .js .reveal { opacity: 1; transform: none; transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

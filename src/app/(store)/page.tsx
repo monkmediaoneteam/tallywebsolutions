@@ -14,6 +14,7 @@ import LookInside from "@/components/home/LookInside";
 import FaqGrid from "@/components/home/FaqGrid";
 import HomeSide from "@/components/home/HomeSide";
 import ShopStrip from "@/components/home/ShopStrip";
+import TrustStrip from "@/components/home/TrustStrip";
 import { ImageOverlay, ImageText, RichText } from "@/components/home/ContentSections";
 import { SectionList } from "@/components/home/BannerSectionView";
 import CollectionRows from "@/components/home/CollectionRows";
@@ -48,7 +49,7 @@ export default async function Home() {
         </div>;
       }
       case "quick-links":
-        return <ShopStrip links={blocks.map((b) => ({ label: str(b.settings.label), href: str(b.settings.href), icon: str(b.settings.icon) })).filter((l) => l.label)} />;
+        return <><ShopStrip links={blocks.map((b) => ({ label: str(b.settings.label), href: str(b.settings.href), icon: str(b.settings.icon) })).filter((l) => l.label)} /><TrustStrip /></>;
       case "categories":
         return <CategoryTiles tiles={home.categoryTiles.slice(0, num(o.limit, 12)).map(({ slug, name, count, image, covers: c }) => ({ slug, name, count, image, covers: c }))}
           heading={str(o.heading)} subheading={str(o.subheading)} linkLabel={str(o.link_label)} tileWidth={num(o.tile_width, 200)} />;

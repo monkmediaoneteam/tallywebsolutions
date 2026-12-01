@@ -37,7 +37,9 @@ const ICONS: Record<string, LucideIcon> = {
 // No uploaded image yet: a quiet placeholder with the add-on's icon. Admin uploads a cover to replace it.
 export default function ProductCover({ title, className }: { title: string; className?: string }) {
   const Icon = ICONS[title] ?? Tag;
-  return <span className={`cover-fallback cover-product ${className ?? ""}`} role="img" aria-label={`${title}: image coming soon`}>
+  // Each add-on gets its own soft colour, so a row without photos still reads as a set of different products.
+  const tint = [...title].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 6, 0);
+  return <span className={`cover-fallback cover-product ${className ?? ""}`} data-tint={tint} role="img" aria-label={`${title}: image coming soon`}>
     <span className="cover-product-chip" aria-hidden="true"><Icon className="cover-product-icon" /></span>
   </span>;
 }

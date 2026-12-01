@@ -1,32 +1,24 @@
 @import "tailwindcss";
 
 @import "../styles/tokens.css";
-@import "../styles/surface.css";
 @import "../styles/motion.css";
-@import "../styles/header.css";
+@import "../styles/layout.css";
 @import "../styles/card.css";
 @import "../styles/home.css";
+@import "../styles/sections.css";
 @import "../styles/listing.css";
 @import "../styles/product.css";
 @import "../styles/account.css";
-@import "../styles/renovation.css";
-@import "../styles/shelf.css";
-@import "../styles/software.css";
-@import "../styles/banners.css";
-@import "../styles/sections.css";
-@import "../styles/polish.css";
-@import "../styles/footer.css";
-@import "../styles/packs.css";
 @import "../styles/admin-metis.css";
 
 /* Tailwind utilities used by admin and account pages, mapped onto the storefront palette. */
 @theme {
-  --color-bg: #ffffff; --color-bg-2: #f8f8fb; --color-bg-3: #eeeff5;
-  --color-ink: #15151f; --color-ink-2: #1f1f2b; --color-ink-soft: #4a4a58; --color-ink-mute: #44444f;
-  --color-line: #e4e5ee; --color-line-2: #d2d4e0;
-  --color-brand: #2e2e7e; --color-brand-deep: #1f1f5e; --color-brand-glow: #7d7fe0;
-  --color-gold: #299637; --color-danger: #b3261e;
-  --color-forest: #161641; --color-forest-2: #1f1f55; --color-forest-line: #33337a; --color-cream: #eef0fa;
+  --color-bg: #ffffff; --color-bg-2: #f6f7fb; --color-bg-3: #eceef6;
+  --color-ink: #101223; --color-ink-2: #1c1e33; --color-ink-soft: #4a4d63; --color-ink-mute: #74778d;
+  --color-line: #e7e8ef; --color-line-2: #d6d8e3;
+  --color-brand: #3d4bd8; --color-brand-deep: #2c38b0; --color-brand-glow: #8c96f5;
+  --color-gold: #16833e; --color-danger: #b3261e;
+  --color-forest: #101236; --color-forest-2: #1a1c4a; --color-forest-line: #2c2e68; --color-cream: #eef0fa;
   --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
   --radius-1: 4px; --radius-2: 10px; --radius-3: 18px;

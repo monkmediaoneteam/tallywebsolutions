@@ -36,7 +36,7 @@ assert.doesNotMatch(layoutSource, /geist-mono/, "labels use the sans font; mono 
 assert.doesNotMatch(layoutSource, /bricolage|mukta|manrope/i);
 assert.doesNotMatch(layoutSource, /fraunces/i, "one typeface: Geist for headings and body");
 const tokens = fs.readFileSync(path.join(root, "styles/tokens.css"), "utf8");
-for (const token of ["--bg-2: #f8f8fb", "--brand: #2e2e7e", "--gold: #299637", "--forest: #161641", "--ink: #15151f", "--cream: #eef0fa"]) assert.ok(tokens.includes(token), token);
+for (const token of ["--bg-2: #f6f7fb", "--brand: #3d4bd8", "--gold: #16833e", "--forest: var(--night)", "--ink: #101223", "--cream: #eef0fa"]) assert.ok(tokens.includes(token), token);
 assert.doesNotMatch(fs.readFileSync(path.join(root, "app/globals.css"), "utf8"), /Fraunces|Manrope|Bricolage|Mukta/);
 const styleSources = fs.readdirSync(path.join(root, "styles")).map((f) => fs.readFileSync(path.join(root, "styles", f), "utf8")).join("\n")
   + fs.readFileSync(path.join(root, "app/globals.css"), "utf8");
@@ -407,17 +407,16 @@ async function checkHomepage() {
   assert.doesNotMatch(urls, /products\/unapproved/);
   assert.match(urls, /category\/science/);
   const Header = load("components/StoreHeader.tsx", { "next/navigation": { usePathname: () => "/", useRouter: () => ({ push() {} }) } }).default;
-  const previews = { fiction: [{ slug: "real-book", title: "Actual title", cover: "/assets/book1.png" }] };
-  const header = renderToStaticMarkup(React.createElement(Header, { name: "Tallywebsolutions", nav, previews,
+  const header = renderToStaticMarkup(React.createElement(Header, { name: "Tallywebsolutions", nav,
     announcement: { title: "Festive reads: up to 20% off", link_url: "/search?offer=1" } }));
   assert.match(header, /Festive reads: up to 20% off/);
   assert.match(header, /href="\/category\/fiction"/);
   assert.match(header, /href="\/category\/crime"/);
   assert.match(header, /<form[^>]+action="\/search"/);
   assert.match(header, /id="bag-target"/);
-  assert.match(header, /Cover of Actual title/, "category panels preview real covers");
+  assert.match(header, /class="mega-panel/, "the All add-ons menu lists every category");
   assert.doesNotMatch(header, /अ|logo-mark/, "no Akshara mark");
-  assert.doesNotMatch(renderToStaticMarkup(React.createElement(Header, { name: "x", nav, announcement: null, previews: {} })), /announcement-bar/);
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(Header, { name: "x", nav, announcement: null })), /announcement-bar/);
   const Shell = load("components/AdminShell.tsx").default;
   const shell = renderToStaticMarkup(React.createElement(Shell, { active: "orders", title: "Orders" }, "body"));
   for (const href of ["/admin/orders", "/admin/categories", "/admin/platform/collections", "/admin/banners", "/admin/platform/delivery"])
