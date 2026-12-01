@@ -21,15 +21,15 @@
 
 /* Tailwind utilities used by admin and account pages, mapped onto the storefront palette. */
 @theme {
-  --color-bg: #ffffff; --color-bg-2: #f8f8fb; --color-bg-3: #eeeff5;
-  --color-ink: #15151f; --color-ink-2: #1f1f2b; --color-ink-soft: #4a4a58; --color-ink-mute: #44444f;
-  --color-line: #e4e5ee; --color-line-2: #d2d4e0;
-  --color-brand: #2e2e7e; --color-brand-deep: #1f1f5e; --color-brand-glow: #7d7fe0;
-  --color-gold: #299637; --color-danger: #b3261e;
-  --color-forest: #161641; --color-forest-2: #1f1f55; --color-forest-line: #33337a; --color-cream: #eef0fa;
+  --color-bg: #ffffff; --color-bg-2: #f4faf6; --color-bg-3: #e8f3ec;
+  --color-ink: #0f1f17; --color-ink-2: #1a3024; --color-ink-soft: #486153; --color-ink-mute: #5c7567;
+  --color-line: #dfeae2; --color-line-2: #c6d9cc;
+  --color-brand: #15803d; --color-brand-deep: #166534; --color-brand-glow: #22c55e;
+  --color-gold: #16a34a; --color-danger: #b3261e;
+  --color-forest: #0d3b22; --color-forest-2: #14532d; --color-forest-line: #1e6b3f; --color-cream: #ecfdf5;
   --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
-  --radius-1: 4px; --radius-2: 10px; --radius-3: 18px;
+  --radius-1: 6px; --radius-2: 12px; --radius-3: 20px;
 }
 
 @layer components {

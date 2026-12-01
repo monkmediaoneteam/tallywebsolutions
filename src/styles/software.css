@@ -38,9 +38,9 @@ a:hover > .ptile, a:hover .ptile { transform: translateY(-2px); }
     background: linear-gradient(180deg, rgb(255 255 255 / .94) 0%, rgb(255 255 255 / .86) 55%, rgb(255 255 255 / .3) 100%) !important; }
 }
 
-/* Side cards: an admin banner (its image fills the card, text on a soft scrim) or a plain product card. */
-.side-card { grid-template-columns: minmax(0, 1fr) 132px; background: var(--bg); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow-e1); }
-.side-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-e2); }
+/* Side cards: sleek SaaS spotlight cards beside the hero. */
+.side-card { grid-template-columns: minmax(0, 1fr) 128px; border-radius: 24px; background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow-e2); transition: transform .35s var(--ease-out), box-shadow .35s var(--ease-out), border-color .35s; }
+.side-card:hover { transform: translateY(-4px); border-color: #9ed3b0; box-shadow: var(--shadow-e3); }
 .side-card .eyebrow { color: var(--brand); }
 .side-card .link-line { color: var(--brand); }
 .side-cover { width: 132px; transform: none; filter: none; }
@@ -57,19 +57,20 @@ a:hover > .ptile, a:hover .ptile { transform: translateY(-2px); }
 .side-banner.has-art .side-text { position: relative; z-index: 1; }
 .side-banner.has-art .eyebrow, .side-banner.has-art .link-line, .side-banner.has-art .side-body { color: #fff; }
 
-/* "Look inside": a plain light band; product images, not a dark gradient. */
-.look-band { color: var(--ink); background: var(--bg-2); border: 1px solid var(--line); box-shadow: none; }
-.look-band .section-head h2 { color: var(--ink); }
-.look-band .section-head p { color: var(--ink-soft); }
-.look-band .round-btn { border-color: var(--line-2); background: var(--bg); color: var(--ink); }
-.look-band .link-line { color: var(--brand); }
-.look-card { border-color: var(--line); background: var(--bg); }
-.look-card:hover { background: var(--bg); border-color: var(--line-2); }
+/* "Look inside": high-contrast deep forest emerald band with crisp white product cards. */
+.look-band { color: #fff; background: linear-gradient(135deg, #0b2e1b 0%, #14532d 60%, #0f3f24 100%); border: 1px solid #1e6b3f; border-radius: 30px; box-shadow: 0 24px 48px -24px rgb(11 46 27 / .45); }
+.look-band .section-head h2 { color: #fff; }
+.look-band .section-head p { color: #bbf7d0; }
+.look-band .round-btn { border-color: rgb(255 255 255 / .24); background: rgb(255 255 255 / .1); color: #fff; }
+.look-band .round-btn:hover:not(:disabled) { background: rgb(255 255 255 / .2); border-color: rgb(255 255 255 / .4); }
+.look-band .link-line { color: #86efac; }
+.look-card { border-color: rgb(255 255 255 / .14); background: #fff; color: var(--ink); border-radius: 20px; box-shadow: 0 12px 28px -14px rgb(0 0 0 / .35); }
+.look-card:hover { background: #fff; border-color: #86efac; transform: translateY(-4px); }
 .look-card li::before { background: var(--brand); }
 .look-card ul { color: var(--ink-soft); }
 
-/* "Sell with us": a plain band; it shows real product images only when there are some. */
-.publish-band { border-color: var(--line); background: var(--bg-2); box-shadow: none; }
+/* "Sell with us": crisp mint-white SaaS showcase band. */
+.publish-band { border: 1px solid #bbf7d0; border-radius: 30px; background: linear-gradient(125deg, #f0fdf4 0%, #ffffff 55%, #ecfdf5 100%); box-shadow: var(--shadow-e2); }
 .publish-band .eyebrow { color: var(--brand); }
 .publish-stack span { filter: none; }
 

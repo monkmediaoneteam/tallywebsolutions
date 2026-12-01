@@ -10,14 +10,18 @@ export default function AddToCart({ slug, title, enabled, saleable, saveable, va
   const cart = useCart();
   const reduced = useReducedMotion();
   const added = cart.slugs.includes(slug);
+  const inBundle = cart.ready ? (cart.coveredByBundle?.(slug) ?? null) : null;
   const full = cart.slugs.length >= 20;
   const canSave = saleable || (!enabled && saveable);
-  const label = !canSave ? "Unavailable" : full ? "Cart is full" : enabled ? "Add to cart" : "Save for later";
-  return <div className="cart-control">
+  const label = inBundle ? "Included in bunch" : !canSave ? "Unavailable" : full ? "Cart is full" : enabled ? "Add to cart" : "Save for later";
+  return <div className="cart-control" data-in-bundle={inBundle ? "true" : undefined}>
     {added ? <Link className="btn btn-ghost card-add" href="/cart"><Check size={17} aria-hidden="true" /> In your cart</Link>
-      : <motion.button className="btn btn-primary card-add" type="button" disabled={!cart.ready || !canSave || full}
+      : <motion.button className={`btn ${inBundle ? "btn-ghost" : "btn-primary"} card-add`} type="button" disabled={!cart.ready || (!inBundle && (!canSave || full))}
         whileTap={{ scale: reduced ? 1 : .96 }} transition={{ duration: .12 }}
-        onClick={(e) => { flyToBag(e?.currentTarget?.closest("[data-book-card], [data-book-page]")); cart.add(slug); }} aria-label={`${label}: ${title}`}>
+        onClick={(e) => {
+          if (!inBundle) flyToBag(e?.currentTarget?.closest("[data-book-card], [data-book-page]"));
+          cart.add(slug);
+        }} aria-label={`${label}: ${title}`}>
         <ShoppingBag size={17} aria-hidden="true" />{label}
       </motion.button>}
     <span className="sr-only" role="status">{added ? `${title} is in your cart.` : ""}</span>

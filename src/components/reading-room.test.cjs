@@ -36,7 +36,7 @@ assert.doesNotMatch(layoutSource, /geist-mono/, "labels use the sans font; mono 
 assert.doesNotMatch(layoutSource, /bricolage|mukta|manrope/i);
 assert.doesNotMatch(layoutSource, /fraunces/i, "one typeface: Geist for headings and body");
 const tokens = fs.readFileSync(path.join(root, "styles/tokens.css"), "utf8");
-for (const token of ["--bg-2: #f8f8fb", "--brand: #2e2e7e", "--gold: #299637", "--forest: #161641", "--ink: #15151f", "--cream: #eef0fa"]) assert.ok(tokens.includes(token), token);
+for (const token of ["--bg-2: #f4faf6", "--brand: #15803d", "--gold: #16a34a", "--forest: #0d3b22", "--ink: #0f1f17", "--cream: #ecfdf5"]) assert.ok(tokens.includes(token), token);
 assert.doesNotMatch(fs.readFileSync(path.join(root, "app/globals.css"), "utf8"), /Fraunces|Manrope|Bricolage|Mukta/);
 const styleSources = fs.readdirSync(path.join(root, "styles")).map((f) => fs.readFileSync(path.join(root, "styles", f), "utf8")).join("\n")
   + fs.readFileSync(path.join(root, "app/globals.css"), "utf8");

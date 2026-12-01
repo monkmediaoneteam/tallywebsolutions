@@ -18,14 +18,15 @@ async function frameData() {
   try {
     const [categories, content, previews] = await Promise.all([getCategories(), getPublicContent(), categoryCovers()]);
     const announcement = publicModules(content.modules).find((m) => m.type === "announcement") ?? null;
-    return { nav: buildNav(categories), categories, previews, announcement: announcement && { title: announcement.title, link_url: contentUrl(announcement.link_url) } };
-  } catch { console.error("[layout] storefront frame data unavailable"); return { nav: { primary: [], more: [] }, categories: [], previews: {}, announcement: null }; }
+    const bundles = Object.fromEntries(content.collections.map((c) => [c.slug, { title: c.title, items: c.book_slugs }]));
+    return { nav: buildNav(categories), categories, previews, bundles, announcement: announcement && { title: announcement.title, link_url: contentUrl(announcement.link_url) } };
+  } catch { console.error("[layout] storefront frame data unavailable"); return { nav: { primary: [], more: [] }, categories: [], previews: {}, bundles: {}, announcement: null }; }
 }
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [{ nav, categories, previews, announcement }, reader, saved] = await Promise.all([frameData(), getReader().catch(() => null), getSiteSettings()]);
+  const [{ nav, categories, previews, bundles, announcement }, reader, saved] = await Promise.all([frameData(), getReader().catch(() => null), getSiteSettings()]);
   const theme = themeCss(saved.theme);
-  return <CartProvider><WishlistProvider signedIn={!!reader}>
+  return <CartProvider bundles={bundles}><WishlistProvider signedIn={!!reader}>
     {theme && <style id="theme-settings" dangerouslySetInnerHTML={{ __html: theme }} />}
     <a href="#main" className="skip-link" tabIndex={0}>Skip to content</a>
     <StoreHeader name={STORE.name} nav={nav} announcement={announcement} previews={previews} />
