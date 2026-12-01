@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { AlertCircle, X } from "lucide-react";
+import { AlertCircle, Check, X } from "lucide-react";
 import { computeTotals } from "@/lib/money";
 
 export const CART_KEY = "ayurveda-book-store-cart";
@@ -32,6 +32,7 @@ export default function CartProvider({ children, bundles = {} }: { children: Rea
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [pendingBundle, setPendingBundle] = useState<{ slug: string; title: string; overlapping: string[]; quiet?: boolean } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   useEffect(() => {
@@ -61,6 +62,15 @@ export default function CartProvider({ children, bundles = {} }: { children: Rea
     }
     return null;
   }
+  function confirmPendingBundle() {
+    if (!pendingBundle) return;
+    const { slug, overlapping, quiet } = pendingBundle;
+    const base = slugs.filter((s) => !overlapping.includes(s));
+    update(parseCart(JSON.stringify([...base, slug])));
+    setLastAdded(slug);
+    setPendingBundle(null);
+    if (!quiet) setDrawerOpen(true);
+  }
   return <CartContext.Provider value={{ slugs, ready, error, notice, clearNotice: () => setNotice(""), coveredByBundle,
     add: (slug, options) => {
       const parentTitle = coveredByBundle(slug);
@@ -69,8 +79,14 @@ export default function CartProvider({ children, bundles = {} }: { children: Rea
         return;
       }
       const bundle = bundles[slug];
-      const base = bundle ? slugs.filter((s) => !bundle.items.includes(s)) : slugs;
-      update(parseCart(JSON.stringify([...base, slug])));
+      if (bundle) {
+        const overlapping = slugs.filter((s) => bundle.items.includes(s));
+        if (overlapping.length > 0) {
+          setPendingBundle({ slug, title: bundle.title, overlapping, quiet: options?.quiet });
+          return;
+        }
+      }
+      update(parseCart(JSON.stringify([...slugs, slug])));
       setLastAdded(slug);
       if (!options?.quiet) setDrawerOpen(true);
     },
@@ -82,6 +98,21 @@ export default function CartProvider({ children, bundles = {} }: { children: Rea
       <AlertCircle size={18} aria-hidden="true" />
       <span>{notice}</span>
       <button type="button" className="bunch-toast-close" onClick={() => setNotice("")} aria-label="Dismiss message"><X size={16} aria-hidden="true" /></button>
+    </div>}
+    {pendingBundle && <div className="bunch-confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="bunch-confirm-title">
+      <div className="bunch-confirm-card">
+        <div className="bunch-confirm-head">
+          <span className="bunch-confirm-icon" aria-hidden="true"><AlertCircle size={20} /></span>
+          <div>
+            <h3 id="bunch-confirm-title">Keep &ldquo;{pendingBundle.title}&rdquo; bunch?</h3>
+            <p>You already selected {pendingBundle.overlapping.length === 1 ? "a product" : `${pendingBundle.overlapping.length} products`} from this bunch. Click right (&check;) to store the bunch instead, or cancel to keep your current selection.</p>
+          </div>
+        </div>
+        <div className="bunch-confirm-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => setPendingBundle(null)}><X size={16} aria-hidden="true" /> Cancel</button>
+          <button type="button" className="btn btn-primary" onClick={confirmPendingBundle}><Check size={16} aria-hidden="true" /> Keep bunch</button>
+        </div>
+      </div>
     </div>}
   </CartContext.Provider>;
 }

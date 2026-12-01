@@ -46,7 +46,7 @@ function useScrollingDown(after = 160) {
 export default function StoreHeader({ name, nav, announcement, previews = {} }: {
   name: string; nav: { primary: NavCategory[]; more: NavCategory[] }; announcement: { title: string; link_url: string | null } | null; previews?: Record<string, Preview[]>;
 }) {
-  const { slugs, ready } = useCart();
+  const { slugs, ready, openDrawer } = useCart();
   const wishlist = useWishlist();
   const reduced = useReducedMotion();
   const scrolled = useScrolled();
@@ -67,7 +67,8 @@ export default function StoreHeader({ name, nav, announcement, previews = {} }: 
       <nav className="header-icons" aria-label="Your account">
         <Link href="/library" aria-label="Your account and library"><UserRound size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Account</span></Link>
         <Link href="/wishlist" aria-label={`Wishlist, ${wishlist.slugs.length} ${wishlist.slugs.length === 1 ? "book" : "books"}`}><Heart size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Wishlist</span>{wishlist.slugs.length > 0 && <span className="count-badge">{wishlist.slugs.length}</span>}</Link>
-        <Link href="/cart" id="bag-target" aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`}>
+        <Link href="/cart" id="bag-target" aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`}
+          onClick={(e) => { if (openDrawer) { e.preventDefault(); openDrawer(); } }}>
           <ShoppingBag size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Bag</span>
           {count > 0 && <motion.span key={count} className="count-badge" initial={false} animate={{ scale: reduced ? 1 : [1, 1.3, 1] }} transition={{ duration: .3 }}>{count}</motion.span>}
         </Link>
