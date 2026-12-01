@@ -11,7 +11,7 @@
   --forest: var(--night); --forest-2: var(--night-2); --forest-line: var(--night-line); --cream: #eef0fa;
   --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-sans); --font-display: var(--font-sans);
-  --radius-1: 6px; --radius-2: 12px; --radius-3: 20px; --container: 1320px;
+  --radius-1: 6px; --radius-2: 12px; --radius-3: 20px; --container: 2000px; --gutter: clamp(16px, 2.4vw, 44px);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --shadow-e1: 0 1px 2px rgb(16 18 35 / .06);
   --shadow-e2: 0 2px 6px rgb(16 18 35 / .06), 0 10px 24px -12px rgb(16 18 35 / .14);
@@ -34,8 +34,7 @@
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
 }
 @layer components {
-  .wrap { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: 16px; }
-  @media (min-width: 721px) { .wrap { padding-inline: 28px; } }
+  .wrap { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
   .section { padding-block: 28px; }
   @media (min-width: 1024px) { .section { padding-block: 44px; } }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

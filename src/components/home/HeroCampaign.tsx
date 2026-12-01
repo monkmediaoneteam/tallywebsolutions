@@ -46,9 +46,16 @@ export default function HeroCampaign({ banners, covers }: { banners: Banner[]; c
     return () => { removeEventListener("pointermove", pointer); removeEventListener("scroll", scroll); };
   }, [reduced]);
   const go = (step: number) => setIndex((i) => (i + step + slides.length) % slides.length);
+  // Swipe or drag sideways to change slide; a swipe never presses a button or link underneath.
+  const start = useRef<number | null>(null);
+  const swiped = useRef(false);
   const shown = covers.filter((c) => c.cover).slice(0, 3);
   return <section ref={root} className="hero-campaign" aria-roledescription={many ? "carousel" : undefined} aria-label="Featured"
-    onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
+    onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}
+    onPointerDown={(e) => { if (many) { start.current = e.clientX; swiped.current = false; } }}
+    onPointerUp={(e) => { if (!many || start.current === null) return; const dx = e.clientX - start.current; start.current = null; if (Math.abs(dx) > 40) { swiped.current = true; go(dx < 0 ? 1 : -1); } }}
+    onPointerCancel={() => { start.current = null; }}
+    onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}>
     {slides.map((s, i) => {
       const [lead, accent] = splitAccent(s.title);
       return <div key={s.id} className={`hero-slide${s.image ? " has-art" : ""}`} hidden={i !== index} role={many ? "group" : undefined}

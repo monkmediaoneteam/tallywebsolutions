@@ -221,3 +221,18 @@
   .pick-one[data-locked] > :not(.pick-badge) { opacity: .4; filter: grayscale(1); }
   .pick-one[data-locked] { opacity: 1; filter: none; }
 }
+
+@layer components {
+  /* Carousel controls: no panel, no arrows. Faint dots say 'swipe for more'; arrows and pause stay for keyboard and screen-reader users. */
+  .hero-controls, .banner-controls { bottom: 16px; gap: 0; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .hero-controls .round-btn, .banner-controls .round-btn { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; }
+  .hero-controls .round-btn:focus-visible, .banner-controls .round-btn:focus-visible { position: static; width: 36px; height: 36px; margin: 0; clip: auto; opacity: 1; background: #fff; border: 1px solid var(--line-2); }
+  .hero-controls .hero-dots, .banner-controls .hero-dots { gap: 0; padding: 0; }
+  .hero-controls .hero-dots button, .banner-controls .hero-dots button { width: 18px; height: 18px; }
+  .hero-controls .hero-dots button::before { width: 7px; height: 7px; background: var(--ink); opacity: .25; transition: width .35s var(--ease-out), opacity .35s, background .35s; }
+  .hero-controls .hero-dots button[aria-current]::before { width: 22px; opacity: 1; background: var(--brand); }
+  .banner-controls .hero-dots button::before { width: 7px; height: 7px; background: #fff; opacity: .5; box-shadow: 0 0 0 1px rgb(16 18 35 / .22), 0 1px 4px rgb(16 18 35 / .25); transition: width .35s var(--ease-out), opacity .35s; }
+  .banner-controls .hero-dots button[aria-current]::before { width: 22px; opacity: 1; background: #fff; }
+  .hero-campaign, .banner-section.layout-carousel { touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+  .banner-item img { -webkit-user-drag: none; }
+}

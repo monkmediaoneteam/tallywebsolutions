@@ -150,7 +150,7 @@
   .book-card { box-shadow: 0 1px 2px rgb(16 18 35 / .05), 0 12px 24px -16px rgb(16 18 60 / .2); }
   .card-title { font-weight: 650; }
   .tabbed, .spotlight { position: relative; isolation: isolate; }
-  .tabbed::before, .spotlight::before { content: ""; position: absolute; inset: 0 -100vmax; z-index: -1; background: var(--bg-2); }
+  .tabbed::before, .spotlight::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg-2); box-shadow: 0 0 0 100vmax var(--bg-2); clip-path: inset(0 -100vmax); }
   .tabbed .book-card, .spotlight .book-card { border-color: transparent; }
   .tabbed .tab-row button[aria-selected="true"] { background: var(--brand); border-color: var(--brand); }
   .tabbed, .spotlight { padding-block: 44px; }

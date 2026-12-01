@@ -1,6 +1,6 @@
 /* Search, category and bundle listings. */
 @layer components {
-  .listing-banner { position: relative; overflow: hidden; margin: 14px auto 0; max-width: calc(var(--container) - 56px); padding: clamp(24px, 4vw, 48px) 0; border-radius: 32px; background: var(--bg-2); }
+  .listing-banner { position: relative; overflow: hidden; margin: 14px auto 0; width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--container) - 2 * var(--gutter)); padding: clamp(24px, 4vw, 48px) 0; border-radius: 32px; background: var(--bg-2); }
   .listing-banner > .wrap { max-width: none; }
   .listing-banner h1 { font-size: clamp(32px, 4.4vw, 58px); letter-spacing: -.045em; line-height: 1; }
   .listing-banner p { max-width: 56ch; margin-top: 10px; color: var(--ink-soft); }
