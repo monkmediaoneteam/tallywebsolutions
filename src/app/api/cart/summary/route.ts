@@ -4,6 +4,8 @@ import { checkOrigin } from "@/lib/reader-auth";
 import { publicBook, visibleBook } from "@/components/book-data";
 import { priceCart } from "@/lib/offers";
 import { cartLines, loadOffers } from "@/lib/offer-data";
+import { getSiteSettings } from "@/lib/site-settings";
+import { calculateGst, parseGstConfig } from "@/lib/gst";
 
 export const runtime = "nodejs";
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,100}$/;
@@ -11,8 +13,8 @@ const SLUG = /^[a-z0-9][a-z0-9_-]{0,100}$/;
 // Bag and checkout read prices from here: the same offers engine checkout charges with.
 export async function POST(req: Request) {
   if (!checkOrigin(req)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
-  let slugs: unknown, coupon: unknown;
-  try { const text = await req.text(); if (text.length > 4000) throw new Error(); ({ slugs, coupon } = JSON.parse(text) ?? {}); } catch { return NextResponse.json({ error: "Bad request." }, { status: 400 }); }
+  let slugs: unknown, coupon: unknown, gstMode: unknown;
+  try { const text = await req.text(); if (text.length > 4000) throw new Error(); ({ slugs, coupon, gstMode } = JSON.parse(text) ?? {}); } catch { return NextResponse.json({ error: "Bad request." }, { status: 400 }); }
   if (!Array.isArray(slugs) || slugs.length > 20 || slugs.some((s) => typeof s !== "string" || !SLUG.test(s))) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   if (coupon !== undefined && coupon !== null && (typeof coupon !== "string" || coupon.length > 40)) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   const now = new Date();
@@ -20,6 +22,13 @@ export async function POST(req: Request) {
   const books = rows.map((b) => publicBook(b, now))
     .map(({ slug, title, cover, authorship, price, regular, onSale, saleable }) => ({ slug, title, cover, authorship, price, regular, onSale, saleable }));
   const forSale = rows.filter((b) => publicBook(b, now).saleable);
-  const pricing = forSale.length ? priceCart(await cartLines(forSale, now), await loadOffers(), { now, code: (coupon as string | undefined) || null, customer: null }) : null;
+  const basePricing = forSale.length ? priceCart(await cartLines(forSale, now), await loadOffers(), { now, code: (coupon as string | undefined) || null, customer: null }) : null;
+  const saved = await getSiteSettings();
+  const gstConfig = parseGstConfig(saved.gst);
+  const mode = gstMode === "inter" || gstMode === "intra" ? gstMode : gstConfig.mode;
+  const pricing = basePricing ? (() => {
+    const gst = calculateGst(basePricing.total, gstConfig.ratePercent, mode);
+    return { ...basePricing, gst, total: gst.total };
+  })() : null;
   return NextResponse.json({ books, pricing }, { headers: { "cache-control": "no-store" } });
 }

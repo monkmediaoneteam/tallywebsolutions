@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
 import { getOrder, sql } from "@/lib/db";
 import { rupees } from "@/lib/money";
+import { formatGstRate } from "@/lib/gst";
 import AdminShell from "@/components/AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,15 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
     <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Items (as purchased)</h2>
       <ul className="grid gap-2 text-sm">{order.items.map((i) => <li key={i.slug} className="flex justify-between gap-4"><span>{i.title}{i.edition ? ` · ${i.edition}` : ""}</span>
         <span>{"list_price" in i && typeof i.list_price === "number" && i.list_price > i.price ? <><s className="mr-2 text-ink-soft">{rupees(i.list_price)}</s>{rupees(i.price)}</> : rupees(i.price)}</span></li>)}</ul>
-      <p className="mt-4 text-sm">Subtotal {rupees(order.subtotal)} · Tax {rupees(order.tax)} · <strong>Total {rupees(order.total)}</strong></p></section>
+      <p className="mt-4 text-sm">
+        Subtotal {rupees(order.subtotal)}
+        {order.tax > 0 && Number(order.gst_rate ?? 0) > 0 ? (
+          order.gst_mode === "inter"
+            ? ` · IGST (${formatGstRate(Number(order.gst_rate))}) ${rupees(order.igst || order.tax)}`
+            : ` · CGST (${formatGstRate(Number(order.gst_rate) / 2)}) ${rupees(order.cgst ?? Math.floor(order.tax / 2))} · SGST (${formatGstRate(Number(order.gst_rate) / 2)}) ${rupees(order.sgst ?? order.tax - Math.floor(order.tax / 2))}`
+        ) : ` · Tax ${rupees(order.tax)}`}
+        {" · "}<strong>Total {rupees(order.total)}</strong>
+      </p></section>
     <section className="rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">History</h2>
       <ul className="grid gap-1 text-sm">{events.map((e, n) => <li key={n}>{new Date(e.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · {e.type}</li>)}</ul></section>
   </AdminShell>;

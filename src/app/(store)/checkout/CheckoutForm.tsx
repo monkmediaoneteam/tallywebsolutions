@@ -47,7 +47,8 @@ export default function CheckoutForm({ books, initialSlug, enabled }: { books: P
   const [err, setErr] = useState<{ message: string; field?: Field } | null>(null);
   const attempt = useRef<{ fingerprint: string; key: string } | null>(null);
   const [coupon, setCoupon] = useCoupon();
-  const { pricing, failed: pricingFailed, setPricing } = usePricing(unavailable ? [] : slugs, coupon);
+  const [gstMode, setGstMode] = useState<"intra" | "inter" | undefined>(undefined);
+  const { pricing, failed: pricingFailed, setPricing } = usePricing(unavailable ? [] : slugs, coupon, gstMode);
   const submitting = useRef(false);
 
   async function pay(event: React.FormEvent<HTMLFormElement>) {
@@ -70,7 +71,7 @@ export default function CheckoutForm({ books, initialSlug, enabled }: { books: P
       const idempotencyKey = attempt.current.key;
       const response = await fetch("/api/checkout", {
         method: "POST", headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-        body: JSON.stringify({ ...(initialSlug ? { slug: initialSlug } : { slugs }), idempotencyKey, ...form, expectedTotal: pricing.total, ...(coupon ? { coupon } : {}) }),
+        body: JSON.stringify({ ...(initialSlug ? { slug: initialSlug } : { slugs }), idempotencyKey, ...form, expectedTotal: pricing.total, ...(coupon ? { coupon } : {}), ...(gstMode ? { gstMode } : {}) }),
       });
       const data = await response.json();
       if (response.status === 409 && data.error === "Prices changed." && data.pricing) {
@@ -123,7 +124,13 @@ export default function CheckoutForm({ books, initialSlug, enabled }: { books: P
         <p className="checkout-policy">By continuing, you agree to our <Link href="/terms">terms</Link> and <Link href="/refund-policy">refund policy</Link>. Digital add-ons are licensed for your own TallyPrime use.</p>
       </form>
       <aside className="order-summary"><h2>Your add-ons</h2>{selected.map((book) => <div className="summary-line with-cover" key={book.slug}><span className="summary-cover"><Cover src={book.cover} title={book.title} sizes="40px" /></span><span>{book.title}</span><span>{book.saleable && book.price > 0 ? rupees(book.price) : "Not yet on sale"}</span></div>)}
-        {totals && totals.tax > 0 && <div className="summary-line"><span>Tax</span><span>{rupees(totals.tax)}</span></div>}
+        {pricing?.gst && pricing.gst.ratePercent > 0 && <div className="summary-line">
+          <label htmlFor="checkout-gst-mode">Tax type</label>
+          <select id="checkout-gst-mode" className="field-input max-w-[200px] min-h-0 py-1.5 text-sm" value={gstMode ?? pricing.gst.mode} onChange={(e) => setGstMode(e.target.value as "intra" | "inter")}>
+            <option value="intra">Intra-state (CGST + SGST)</option>
+            <option value="inter">Inter-state (IGST)</option>
+          </select>
+        </div>}
         <PricingSummary pricing={pricing} coupon={coupon} setCoupon={setCoupon} fallback={totalLabel} />
         <p className="small muted mt-4">Prices and availability are checked again before payment. <Link href="/delivery-policy" className="underline">Delivery details</Link></p>
         <Link className="text-link mt-4" href={initialSlug ? `/products/${encodeURIComponent(initialSlug)}` : "/cart"}>Review selection <ArrowRight size={16} aria-hidden="true" /></Link>

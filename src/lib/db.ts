@@ -109,6 +109,11 @@ export type Order = {
   subtotal: number;
   tax: number;
   total: number;
+  gst_rate?: number;
+  gst_mode?: "intra" | "inter";
+  cgst?: number;
+  sgst?: number;
+  igst?: number;
   status: "created" | "paid" | "fulfilled" | "payment_failed" | "refunded";
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;

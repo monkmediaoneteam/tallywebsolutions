@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, FileText, Headphones, HelpCircle, Infinity as Lifetime, ShieldCheck, ShoppingBag, Tag, UserRound, Zap } from "lucide-react";
+import { FileText, Headphones, HelpCircle, Infinity as Lifetime, ShieldCheck, ShoppingBag, Tag, UserRound, Zap } from "lucide-react";
 import { STORE } from "@/lib/store";
 
 const TRUST: [typeof Zap, string, string][] = [[Zap, "Instant download", "Right after payment"], [ShieldCheck, "Secure checkout", "Razorpay protected"], [Lifetime, "Lifetime validity", "Re-download any time"], [Headphones, "Real support", "We reply within a day"]];
@@ -31,12 +31,6 @@ export default function SiteFooter({ name, categories }: { name: string; categor
         <ul>{categories.slice(0, 16).map((c) =>
           <li key={c.slug}><Link className="chip" href={`/category/${c.slug}`}><FileText size={13} aria-hidden="true" /><span>{c.name}</span></Link></li>)}</ul>
       </div>}
-    </div>
-    <div className="footer-bottom">
-      <div className="wrap footer-legal">
-        <span>© {new Date().getFullYear()} {name}. All rights reserved.</span>
-        <span className="footer-legal-note"><Download size={14} aria-hidden="true" /><span>{STORE.footerLegal}</span></span>
-      </div>
     </div>
   </footer>;
 }
