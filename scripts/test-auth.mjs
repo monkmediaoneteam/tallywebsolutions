@@ -48,7 +48,9 @@ try {
   assert.equal((await signIn({ email: person.email, password: person.password })).status, 403, 'Unverified accounts cannot sign in.');
 
   // Following the verification link activates the account.
-  const link = mail.text.match(/http:\/\/localhost:3100\/\S+/)[0];
+  // The link is only behind the email's button now, never printed as text.
+  assert.equal(mail.text, undefined);
+  const link = mail.html.match(/href="(http:\/\/localhost:3100\/[^"]+)"/)[1].replace(/&amp;/g, '&');
   await auth.handler(new Request(link));
 
   // Email and password sign-in: wrong password refused, correct password creates a session.
