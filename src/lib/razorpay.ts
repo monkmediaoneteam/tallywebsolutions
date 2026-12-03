@@ -40,7 +40,7 @@ export function checkoutProblems(): string[] {
 }
 // Not a checkout blocker, but without it paid orders are only confirmed when someone asks Razorpay.
 export function paymentWarnings(): string[] {
-  return env("RAZORPAY_WEBHOOK_SECRET") ? [] : ["RAZORPAY_WEBHOOK_SECRET is not set: Razorpay cannot tell this site about payments, so paid orders are confirmed only when the customer opens their order page or an admin opens this dashboard. Add a webhook in Razorpay (Settings, Webhooks) pointing to /api/webhook with events payment_link.paid, payment.captured and refund.processed, put its secret in Vercel and redeploy."]
+  return env("RAZORPAY_WEBHOOK_SECRET") ? [] : ["RAZORPAY_WEBHOOK_SECRET is not set: Razorpay cannot tell this site about payments, so paid orders are confirmed only when the customer opens their order page or an admin opens this dashboard. Add a webhook in Razorpay (Settings, Webhooks) pointing to /api/webhook with events order.paid, payment.captured, payment_link.paid and refund.processed, put its secret in Vercel and redeploy."]
 }
 // Which deployment ran the check, so admins can tell whether Production received their settings. No secrets.
 export function deploymentInfo() {
@@ -59,7 +59,7 @@ async function request(endpoint: string, body?: unknown) {
     cache: "no-store", signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) {
-    if (endpoint === "payment_links" && body && res.status === 400) {
+    if ((endpoint === "payment_links" || endpoint === "orders") && body && res.status === 400) {
       const data = await res.json().catch(() => null);
       if (data?.error?.code === "BAD_REQUEST_ERROR")
         throw new PaymentLinkCreationRejected("Payment link creation was rejected");
@@ -82,6 +82,61 @@ export async function createRazorpayOrder(amountPaise: number, receipt: string) 
   if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) throw new Error("Invalid payment amount");
   return request("orders", { amount: amountPaise, currency: "INR", receipt, notes: { receipt } }) as Promise<{ id: string; amount: number; currency: string }>;
 }
+/** A Razorpay Order for the checkout popup (Magic Checkout). receipt is our order id: Razorpay sends it back to the coupon URLs. */
+export type RazorpayOrder = {
+  id: string; amount: number; amount_paid?: number; currency: string; receipt: string; status: string; line_items_total?: number;
+  promotions?: { code?: string; type?: string; value?: number; reference_id?: string; description?: string }[];
+};
+export async function createMagicOrder(opts: {
+  orderId: string; amountPaise: number; site: string;
+  items: { slug: string; title: string; price: number; image?: string | null }[];
+}): Promise<RazorpayOrder> {
+  if (!Number.isSafeInteger(opts.amountPaise) || opts.amountPaise <= 0) throw new Error("Invalid payment amount");
+  // line_items_total must be the sum of the lines' offer_price; the order total (after offers and GST) is spread across
+  // the lines in proportion to their prices, the last line taking the rounding remainder, so the two always agree.
+  const prices = opts.items.map((item) => Math.max(0, item.price));
+  const weights = prices.some((p) => p > 0) ? prices : prices.map(() => 1);
+  const weight = weights.reduce((sum, w) => sum + w, 0);
+  let left = opts.amountPaise;
+  const lines = opts.items.map((item, i) => {
+    const share = i === opts.items.length - 1 ? left : Math.round(opts.amountPaise * weights[i] / weight);
+    left -= share;
+    const image = item.image ? new URL(item.image, opts.site).href : undefined;
+    return { sku: item.slug.slice(0, 40), variant_id: item.slug.slice(0, 40), price: share, offer_price: share, tax_amount: 0, quantity: 1,
+      name: item.title.slice(0, 120), description: item.title.slice(0, 250), ...(image?.startsWith("https://") ? { image_url: image } : {}),
+      product_url: `${opts.site}/products/${encodeURIComponent(item.slug)}`, weight: 0, dimensions: { length: "0", width: "0", height: "0" } };
+  });
+  if (lines.some(line => line.offer_price < 0) || left !== 0) throw new Error("Invalid line item split");
+  const order = await request("orders", {
+    amount: opts.amountPaise, currency: "INR", receipt: opts.orderId, notes: { order_id: opts.orderId },
+    line_items_total: opts.amountPaise, line_items: lines,
+  }) as RazorpayOrder;
+  validateMagicOrder(order, opts.orderId, opts.amountPaise);
+  return order;
+}
+export function validateMagicOrder(order: RazorpayOrder, orderId: string, total: number) {
+  providerId(order.id, "order");
+  if (order.receipt !== orderId || order.amount !== total || order.currency !== "INR") throw new Error("Razorpay order does not match persisted order");
+}
+export async function fetchRazorpayOrder(id: string): Promise<RazorpayOrder> {
+  return request(`orders/${providerId(id, "order")}`);
+}
+export async function findRazorpayOrder(orderId: string): Promise<RazorpayOrder | null> {
+  const data = await request(`orders?receipt=${encodeURIComponent(orderId)}`);
+  if (!data || !Array.isArray(data.items)) throw new Error("Invalid order collection");
+  if (data.items.some((o: RazorpayOrder) => !o || o.receipt !== orderId)) throw new Error("Order receipt mismatch");
+  if (data.items.length > 1) throw new Error("Multiple Razorpay orders for one order");
+  return data.items[0] || null;
+}
+/** Checkout popup signature: HMAC-SHA256 of "<our stored Razorpay order id>|<payment id>" with the key secret. */
+export function verifyCheckoutSignature(razorpayOrderId: string, paymentId: string, signature: unknown) {
+  if (typeof signature !== "string" || !/^[a-f0-9]{64}$/.test(signature)) return false;
+  const expected = crypto.createHmac("sha256", requireEnv("RAZORPAY_KEY_SECRET", "Required for payments.")).update(`${razorpayOrderId}|${paymentId}`).digest();
+  return crypto.timingSafeEqual(expected, Buffer.from(signature, "hex"));
+}
+/** Coupon saving Razorpay applied on a Magic Checkout order (paise). Only codes our apply URL approved can be on it. */
+export const promotionTotal = (order: RazorpayOrder) =>
+  (order.promotions || []).reduce((sum, p) => sum + (Number.isSafeInteger(p.value) && p.value! > 0 ? p.value! : 0), 0);
 export type PaymentLink = {
   id: string; short_url: string; reference_id: string; status: string;
   amount: number; amount_paid: number; currency: string;
@@ -90,6 +145,8 @@ export type PaymentLink = {
 export type Payment = {
   id: string; order_id: string | null; amount: number; currency: string;
   status: string; captured: boolean; amount_refunded: number;
+  /** Set when a Magic Checkout coupon was applied: the saving in paise and the promotions on the Razorpay order. */
+  promotionSaving?: number; promotions?: RazorpayOrder["promotions"];
 };
 export async function createPaymentLink(opts: {
   amountPaise: number; orderId: string; name: string; email: string;
@@ -155,7 +212,18 @@ export async function verifyPaymentForOrder(order: Order, paymentId: string | nu
     if (!paymentId) throw new Error("Payment identifier required");
     payment = await fetchPayment(paymentId);
     if (payment.order_id !== ref) throw new Error("Payment belongs to another order");
+    // A Magic Checkout coupon lowers what is charged. Razorpay's own order record says by how much; nothing else is accepted.
+    if (payment.amount !== order.total) {
+      const provider = await fetchRazorpayOrder(ref);
+      validateMagicOrder(provider, order.id, order.total);
+      const saving = promotionTotal(provider);
+      if (saving <= 0 || saving >= order.total || payment.amount !== order.total - saving) throw new Error("Payment does not match order");
+      return checkPayment({ ...payment, amount: order.total }, order, Object.assign(payment, { promotionSaving: saving, promotions: provider.promotions || [] }));
+    }
   }
+  return checkPayment(payment, order, payment);
+}
+function checkPayment(payment: Payment, order: Order, result: Payment): Payment {
   if (payment.amount !== order.total || payment.currency !== "INR" ||
       !Number.isSafeInteger(payment.amount_refunded) || payment.amount_refunded < 0 ||
       payment.amount_refunded > payment.amount ||
@@ -163,5 +231,5 @@ export async function verifyPaymentForOrder(order: Order, paymentId: string | nu
       payment.captured !== true ||
       (order.razorpay_payment_id && order.razorpay_payment_id !== payment.id))
     throw new Error("Payment does not match order");
-  return payment;
+  return result;
 }
