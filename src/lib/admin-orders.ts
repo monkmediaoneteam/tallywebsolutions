@@ -1,7 +1,7 @@
 import { sql } from "./db";
 
 export type OrderFilter = { q: string; status: string; from: string; to: string; page: number };
-export type AdminOrderRow = { id: string; name: string | null; email: string; total: number; status: string; created_at: string;
+export type AdminOrderRow = { id: string; name: string | null; email: string; total: number; status: string; created_at: string; email_state: string | null;
   items: { title: string; price: number; list_price?: number }[] };
 const STATUSES = ["created", "paid", "fulfilled", "payment_failed", "refunded"];
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -18,7 +18,8 @@ export async function listOrders(f: OrderFilter, pageSize = 25) {
   const like = f.q ? `%${f.q.replace(/[\\%_]/g, (c) => "\\" + c)}%` : null;
   const status = f.status || null, from = f.from || null, to = f.to || null;
   // The neon tagged template cannot nest fragments, so the same predicate appears in both queries.
-  const rows = await sql`select id,name,email,total,status,created_at::text,items from orders
+  const rows = await sql`select id,name,email,total,status,created_at::text,items,
+      (select state from email_delivery e where e.order_id = orders.id) as email_state from orders
     where (${like}::text is null or lower(id) like ${like} or lower(email) like ${like} or lower(coalesce(name,'')) like ${like})
       and (${status}::text is null or status = ${status}) and (${from}::date is null or created_at >= (${from}::date::timestamp at time zone 'Asia/Kolkata'))
       and (${to}::date is null or created_at < ((${to}::date + 1)::timestamp at time zone 'Asia/Kolkata'))
