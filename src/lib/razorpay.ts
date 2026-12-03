@@ -38,6 +38,10 @@ export function checkoutProblems(): string[] {
   }
   return problems;
 }
+// Not a checkout blocker, but without it paid orders are only confirmed when someone asks Razorpay.
+export function paymentWarnings(): string[] {
+  return env("RAZORPAY_WEBHOOK_SECRET") ? [] : ["RAZORPAY_WEBHOOK_SECRET is not set: Razorpay cannot tell this site about payments, so paid orders are confirmed only when the customer opens their order page or an admin opens this dashboard. Add a webhook in Razorpay (Settings, Webhooks) pointing to /api/webhook with events payment_link.paid, payment.captured and refund.processed, put its secret in Vercel and redeploy."]
+}
 // Which deployment ran the check, so admins can tell whether Production received their settings. No secrets.
 export function deploymentInfo() {
   const v = (name: string) => process.env[name]?.trim() || null;
