@@ -21,8 +21,10 @@ export async function loadOffers(): Promise<Offer[]> {
   } catch (error) { if (missing(error)) return []; throw error; }
 }
 
-/** Each book's price today plus what offers can target: its subject with ancestors, and published collections. */
-export async function cartLines(books: Book[], now: Date = new Date()): Promise<CartLine[]> {
+export type CartLineContext = { categories: { slug: string; parent_slug: string | null }[]; collections: { slug: string; book_slugs: string[] }[] };
+
+/** The category tree and published collections that cart lines are matched against. Needs no books, so callers can load it alongside them. */
+export async function cartLineContext(): Promise<CartLineContext> {
   const [categories, collections] = await Promise.all([
     (async () => await sql`select slug, parent_slug from categories` as { slug: string; parent_slug: string | null }[])(),
     (async () => {
@@ -30,6 +32,12 @@ export async function cartLines(books: Book[], now: Date = new Date()): Promise<
       catch (error) { if (missing(error)) return []; throw error; }
     })(),
   ]);
+  return { categories, collections };
+}
+
+/** Each book's price today plus what offers can target: its subject with ancestors, and published collections. */
+export async function cartLines(books: Book[], now: Date = new Date(), context?: CartLineContext | Promise<CartLineContext>): Promise<CartLine[]> {
+  const { categories, collections } = await (context ?? cartLineContext());
   const parent = new Map(categories.map((c) => [c.slug, c.parent_slug]));
   const family = (slug: string | null | undefined) => {
     const out: string[] = [];
@@ -45,11 +53,15 @@ export async function cartLines(books: Book[], now: Date = new Date()): Promise<
 
 /** Paid orders and offer uses for an email; drives first-order and per-customer limits. */
 export async function customerHistory(email: string): Promise<Customer> {
-  const [orders] = await sql`select count(*)::int as n from orders where lower(email) = lower(${email}) and status in ('paid','fulfilled')` as { n: number }[];
-  let uses: Record<string, number> = {};
-  try {
-    const rows = await sql`select offer_id, count(*)::int as n from offer_redemptions where lower(email) = lower(${email}) group by offer_id` as { offer_id: string; n: number }[];
-    uses = Object.fromEntries(rows.map((r) => [r.offer_id, r.n]));
-  } catch (error) { if (!missing(error)) throw error; }
+  // Both counts at once: each query is a network round trip to the database.
+  const [[orders], uses] = await Promise.all([
+    sql`select count(*)::int as n from orders where lower(email) = lower(${email}) and status in ('paid','fulfilled')` as unknown as Promise<{ n: number }[]>,
+    (async (): Promise<Record<string, number>> => {
+      try {
+        const rows = await sql`select offer_id, count(*)::int as n from offer_redemptions where lower(email) = lower(${email}) group by offer_id` as { offer_id: string; n: number }[];
+        return Object.fromEntries(rows.map((r) => [r.offer_id, r.n]));
+      } catch (error) { if (!missing(error)) throw error; return {}; }
+    })(),
+  ]);
   return { paidOrders: orders?.n ?? 0, uses };
 }

@@ -20,7 +20,7 @@ const db = { sql, getOrder, getBook: async slug => books.get(slug) || null, logE
 let authorized = true;
 const readerAuth = { checkOrigin: req => req.headers.get('origin') === 'https://example.com', getReader: async () => ({ id: 'reader1', email: 'reader@example.com', name: 'Reader Name' }), canAccessOrder: async () => authorized, grantGuestOrder: async () => {} };
 let liveOffers = [];
-const offerData = { loadOffers: async () => liveOffers, customerHistory: async () => ({ paidOrders: 0, uses: {} }),
+const offerData = { cartLineContext: async () => ({ categories: [], collections: [] }), loadOffers: async () => liveOffers, customerHistory: async () => ({ paidOrders: 0, uses: {} }),
   cartLines: async (list, now) => list.map((b) => { const p = load('src/lib/money.ts').currentPrice(b, now); return { slug: b.slug, price: p.price, regular: p.regular, categories: [], collections: [] }; }) };
 let blobReads = 0;
 // A bundle's products are looked up in the collection; here every bundle holds book-a and book-b.

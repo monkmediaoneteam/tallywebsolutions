@@ -3,7 +3,7 @@ import { getBook, type Book } from "@/lib/db";
 import { checkOrigin } from "@/lib/reader-auth";
 import { publicBook, visibleBook } from "@/components/book-data";
 import { priceCart } from "@/lib/offers";
-import { cartLines, loadOffers } from "@/lib/offer-data";
+import { cartLineContext, cartLines, loadOffers } from "@/lib/offer-data";
 import { getSiteSettings } from "@/lib/site-settings";
 import { calculateGst, parseGstConfig } from "@/lib/gst";
 
@@ -18,12 +18,15 @@ export async function POST(req: Request) {
   if (!Array.isArray(slugs) || slugs.length > 20 || slugs.some((s) => typeof s !== "string" || !SLUG.test(s))) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   if (coupon !== undefined && coupon !== null && (typeof coupon !== "string" || coupon.length > 40)) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   const now = new Date();
-  const rows = (await Promise.all([...new Set(slugs as string[])].map(getBook))).filter((b): b is Book => !!b && visibleBook(b));
+  // Every read starts at once: none depends on another, and each is a round trip to the database.
+  const context = cartLineContext();
+  context.catch(() => {});
+  const [found, offers, saved] = await Promise.all([Promise.all([...new Set(slugs as string[])].map(getBook)), loadOffers(), getSiteSettings()]);
+  const rows = found.filter((b): b is Book => !!b && visibleBook(b));
   const books = rows.map((b) => publicBook(b, now))
     .map(({ slug, title, cover, authorship, price, regular, onSale, saleable }) => ({ slug, title, cover, authorship, price, regular, onSale, saleable }));
   const forSale = rows.filter((b) => publicBook(b, now).saleable);
-  const basePricing = forSale.length ? priceCart(await cartLines(forSale, now), await loadOffers(), { now, code: (coupon as string | undefined) || null, customer: null }) : null;
-  const saved = await getSiteSettings();
+  const basePricing = forSale.length ? priceCart(await cartLines(forSale, now, context), offers, { now, code: (coupon as string | undefined) || null, customer: null }) : null;
   const gstConfig = parseGstConfig(saved.gst);
   const mode = gstMode === "inter" || gstMode === "intra" ? gstMode : gstConfig.mode;
   const pricing = basePricing ? (() => {
