@@ -5,7 +5,8 @@ import { sql, getBook, type Book, type Order, type OrderItem } from "@/lib/db";
 import { computeTotals } from "@/lib/money";
 import { partFileName } from "@/lib/bundles";
 import { bundleParts } from "@/lib/bundle-data";
-import { checkoutConfiguration, createPaymentLink, PaymentLinkCreationRejected } from "@/lib/razorpay";
+import { checkoutConfiguration, createMagicOrder, PaymentLinkCreationRejected } from "@/lib/razorpay";
+import { STORE } from "@/lib/store";
 import { fulfilOrder } from "@/lib/fulfil";
 import { isSaleable } from "@/lib/catalogue";
 import { canAccessOrder, getReader, grantGuestOrder, checkOrigin } from "@/lib/reader-auth";
@@ -73,7 +74,14 @@ export async function POST(req: Request) {
         await fulfilOrder(`nopay_${order.id}`, null);
         return NextResponse.json({ orderId: order.id, noPayment: true });
       }
+      // Orders created before the popup keep their payment link.
       if (order.payment_url) return NextResponse.json({ orderId: order.id, paymentUrl: order.payment_url });
+      // What the Razorpay popup (Magic Checkout) needs. The key id is public by design; the secret never leaves the server.
+      const popup = (razorpayOrderId: string) => NextResponse.json({ orderId: order.id, razorpay: {
+        key: env("RAZORPAY_KEY_ID"), order_id: razorpayOrderId, name: STORE.name,
+        prefill: { name: order.name || name, email: order.email, contact: order.phone || phone },
+      } });
+      if (order.razorpay_order_id?.startsWith("order_")) return popup(order.razorpay_order_id);
       const id = order.id;
       const claimed = await sql`
         insert into payment_attempts (order_id,state)
@@ -89,20 +97,19 @@ export async function POST(req: Request) {
         return NextResponse.json({ orderId: id, pending: true }, { status: 202 });
       }
       try {
-        const link = await createPaymentLink({
-          amountPaise: order.total, orderId: id, name: order.name || name, email: order.email, phone: order.phone || phone,
-          description: order.items.map(i => i.title).join(", ").slice(0, 200),
-          callbackUrl: `${configuration.site}/order/${id}`,
+        const provider = await createMagicOrder({
+          orderId: id, amountPaise: order.total, site: configuration.site,
+          items: order.items.map(i => ({ slug: i.slug, title: i.title, price: i.price })),
         });
         await sql`
           with attached as (
-            update orders set razorpay_order_id = ${link.id}, razorpay_link_id = ${link.id}, payment_url = ${link.short_url}
+            update orders set razorpay_order_id = ${provider.id}
             where id = ${id} and razorpay_order_id is null returning id
           )
           update payment_attempts set state = 'ready', updated_at = now()
           where order_id in (select id from attached)
         `;
-        return NextResponse.json({ orderId: id, paymentUrl: link.short_url });
+        return popup(provider.id);
       } catch (error) {
         await sql`update payment_attempts set state = ${error instanceof PaymentLinkCreationRejected ? 'failed' : 'unknown'}, updated_at = now() where order_id = ${id} and state = 'creating'`;
         console.error("[checkout] provider creation needs reconciliation");

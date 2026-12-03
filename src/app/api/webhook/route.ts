@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       const rows = await sql`select * from orders where id = ${link.reference_id}` as Order[];
       if (!rows.length) return NextResponse.json({ error: "Order not yet available." }, { status: 503 });
       await settleFromRazorpay(rows[0]);
-    } else if (type === "payment.captured" || type === "payment.refunded" || type === "refund.processed") {
+    } else if (type === "payment.captured" || type === "order.paid" || type === "payment.refunded" || type === "refund.processed") {
       const id = type === "refund.processed" ? refund?.payment_id : payment?.id;
       if (typeof id !== "string" || !/^pay_[A-Za-z0-9]+$/.test(id))
         return NextResponse.json({ error: "Missing payment reference." }, { status: 400 });

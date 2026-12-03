@@ -58,11 +58,38 @@ async function revokeOrder(orderId: string, paymentId: string): Promise<boolean>
   ` as { id: string }[];
   return rows.length > 0;
 }
+/** A Magic Checkout coupon was applied in Razorpay's popup: the order, its GST split and its offers now show what was charged.
+ *  Runs once: afterwards the order total equals the payment and verification takes the plain path. */
+async function recordCouponSaving<T extends Order>(order: T, saving: number, promotions: { code?: string; value?: number; reference_id?: string; description?: string }[]): Promise<T> {
+  const total = order.total - saving;
+  const scale = (n: number | undefined) => (typeof n === "number" ? Math.round(n * total / order.total) : n);
+  const tax = scale(order.tax) ?? 0, cgst = scale(order.cgst), sgst = scale(order.sgst), igst = scale(order.igst);
+  const offers = [...(order.offers || []), ...promotions.filter((p) => p.code && p.value).map((p) => ({ id: p.reference_id || p.code!, name: p.description || p.code!, code: p.code!, saving: p.value! }))];
+  const discount = (order.discount || 0) + saving;
+  let rows: T[];
+  try {
+    rows = await sql`
+      update orders set total = ${total}, tax = ${tax}, discount = ${discount}, offers = ${JSON.stringify(offers)}::jsonb,
+        cgst = ${cgst ?? null}, sgst = ${sgst ?? null}, igst = ${igst ?? null}
+      where id = ${order.id} and total = ${order.total} returning *
+    ` as T[];
+  } catch (error) {
+    // Databases from before the GST columns (same fallback as checkout).
+    if ((error as { code?: string })?.code !== "42703") throw error;
+    rows = await sql`
+      update orders set total = ${total}, tax = ${tax}, discount = ${discount}, offers = ${JSON.stringify(offers)}::jsonb
+      where id = ${order.id} and total = ${order.total} returning *
+    ` as T[];
+  }
+  if (!rows[0]) throw new Error("Order changed while recording the coupon");
+  return rows[0];
+}
+
 export async function fulfilOrder(ref: string, paymentId: string | null): Promise<boolean> {
   const orders = await sql`
     select * from orders where razorpay_order_id = ${ref} or razorpay_link_id = ${ref}
   ` as (Order & { is_dev?: boolean })[];
-  const order = orders[0];
+  let order = orders[0];
   if (!order || order.status === "refunded") return false;
   const dev = order.is_dev === true && ref === `nopay_${order.id}` &&
     process.env.NODE_ENV !== "production" && process.env.ALLOW_DEV_CHECKOUT === "true";
@@ -71,6 +98,7 @@ export async function fulfilOrder(ref: string, paymentId: string | null): Promis
     const payment = await verifyPaymentForOrder(order, paymentId);
     paymentId = payment.id;
     if (payment.amount_refunded > 0) return revokeOrder(order.id, payment.id);
+    if (payment.promotionSaving) order = await recordCouponSaving(order, payment.promotionSaving, payment.promotions || []);
   }
   if (!order.items.length || order.items.length > 20) throw new Error("Invalid persisted order items");
   const payload = dev ? null : confirmationPayload(
@@ -100,6 +128,8 @@ export async function fulfilOrder(ref: string, paymentId: string | null): Promis
   if (Array.isArray(order.offers) && order.offers.length) await sql`
     insert into offer_redemptions (offer_id, order_id, email, discount)
     select x->>'id', ${order.id}, ${order.email}, (x->>'saving')::int from jsonb_array_elements(${JSON.stringify(order.offers)}::jsonb) x
+    -- A promotion Razorpay applied that is not one of this store's offers is shown on the order but counts toward no offer limit.
+    where exists (select 1 from offers o where o.id = x->>'id')
     on conflict (offer_id, order_id) do nothing
   `;
   if (!dev) await retryOrderEmail(order.id);

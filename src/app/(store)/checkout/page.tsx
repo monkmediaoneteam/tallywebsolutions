@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { preconnect } from "react-dom";
+import { preconnect, preload } from "react-dom";
 import { flag } from "@/lib/env";
 import { getBooks } from "@/lib/db";
 import { publicBook, visibleBook } from "@/components/book-data";
 import CheckoutForm from "./CheckoutForm";
+import { MAGIC_CHECKOUT_SRC } from "@/lib/magic-checkout";
 import { seoMetadata } from "@/lib/seo-meta";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +12,12 @@ export async function generateMetadata() { return seoMetadata("/checkout"); }
 
 export default async function Checkout({ searchParams }: { searchParams: Promise<{ book?: string | string[] }> }) {
   const [query, records] = await Promise.all([searchParams, getBooks()]);
-  // "Continue to pay" sends the customer to rzp.io, which redirects to razorpay.com. Opening those connections now
-  // saves the DNS and TLS setup (about a second on a cold phone connection) at the moment they press the button.
-  if (flag("COMMERCE_ENABLED")) { preconnect("https://rzp.io"); preconnect("https://razorpay.com"); }
+  // "Continue to pay" opens Razorpay's popup: its script and servers are fetched now, not when the button is pressed.
+  // rzp.io stays for orders created before the popup, which still pay through their payment link.
+  if (flag("COMMERCE_ENABLED")) {
+    preload(MAGIC_CHECKOUT_SRC, { as: "script" });
+    for (const origin of ["https://checkout.razorpay.com", "https://api.razorpay.com", "https://rzp.io"]) preconnect(origin);
+  }
   const slug = Array.isArray(query.book) ? query.book[0] : query.book;
   const books = records.filter(visibleBook).map((book) => publicBook(book));
   if (slug && !books.some((book) => book.slug === slug)) return <div className="wrap section empty-state"><h1 className="title title-lg">That add-on is not available.</h1><Link className="btn btn-ghost" href="/search">Browse all add-ons</Link></div>;
