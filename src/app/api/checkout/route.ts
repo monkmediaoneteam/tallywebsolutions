@@ -13,7 +13,7 @@ import { validateEmail, validatePhone, validateName } from "@/lib/validate";
 import { env } from "@/lib/env";
 import { readLimitedBody, PublishingError } from "@/lib/submissions";
 import { normaliseCode, priceCart } from "@/lib/offers";
-import { cartLines, customerHistory, loadOffers } from "@/lib/offer-data";
+import { cartLineContext, cartLines, customerHistory, loadOffers } from "@/lib/offer-data";
 import { getSiteSettings } from "@/lib/site-settings";
 import { calculateGst, parseGstConfig } from "@/lib/gst";
 
@@ -51,7 +51,8 @@ export async function POST(req: Request) {
       (body.expectedTotal !== undefined && !Number.isSafeInteger(body.expectedTotal))) return reply("Bad request.", 400);
   const coupon = typeof body.coupon === "string" ? normaliseCode(body.coupon) : "";
   try {
-    const reader = await getReader();
+    // Independent reads run together: each is a network round trip to the database.
+    const [existing, reader] = await Promise.all([sql`select * from orders where checkout_key = ${key}` as unknown as Promise<CheckoutOrder[]>, getReader()]);
     const nameCheck = validateName(body.name);
     const emailCheck = validateEmail(reader?.email || body.email);
     const phoneCheck = validatePhone(body.phone);
@@ -62,9 +63,10 @@ export async function POST(req: Request) {
     const hash = crypto.createHash("sha256").update(JSON.stringify({ slugs: [...slugs].sort(), name, email, phone, reader: reader?.id || null, ...(coupon ? { coupon } : {}),
       // The shown total is part of the request: a reused key with a new total never gets the old payment link.
       ...(body.expectedTotal !== undefined ? { total: body.expectedTotal } : {}) })).digest("hex");
-    const respond = async (order: CheckoutOrder) => {
+    // `created`: this request inserted the order and granted access to it a moment ago, so the access check is skipped.
+    const respond = async (order: CheckoutOrder, created = false) => {
       if (order.checkout_hash !== hash) return reply("Idempotency key was already used for a different checkout.", 409);
-      if (!await canAccessOrder(order)) return reply("Order access denied.", 403);
+      if (!created && !await canAccessOrder(order)) return reply("Order access denied.", 403);
       if (order.status === "refunded") return reply("This order was refunded.", 409);
       if (order.is_dev) {
         if (!configuration.dev) return reply("Development order unavailable.", 403);
@@ -107,12 +109,18 @@ export async function POST(req: Request) {
         return NextResponse.json({ orderId: id, pending: true, error: "Payment setup is pending verification." }, { status: 202 });
       }
     };
-    const existing = await sql`select * from orders where checkout_key = ${key}` as CheckoutOrder[];
     if (existing.length) return await respond(existing[0]);
-    // shortcut: email cap can be bypassed by address rotation; add shared abuse controls if needed.
-    const recent = await sql`select count(*)::int as n from orders where email = ${email} and created_at > now() - interval '1 hour'` as { n: number }[];
+    // Everything pricing needs is read in one go with the rate-limit count; the checks below still run in the same order.
+    const now = new Date();
+    const context = cartLineContext();
+    const later = Promise.all([loadOffers(), customerHistory(email), getSiteSettings()]);
+    context.catch(() => {}); later.catch(() => {});
+    const [recent, books] = await Promise.all([
+      // shortcut: email cap can be bypassed by address rotation; add shared abuse controls if needed.
+      sql`select count(*)::int as n from orders where email = ${email} and created_at > now() - interval '1 hour'` as unknown as Promise<{ n: number }[]>,
+      Promise.all((slugs as string[]).map(getBook)),
+    ]);
     if ((recent[0]?.n || 0) >= 10) return reply("Too many attempts. Please try again later.", 429);
-    const books = await Promise.all((slugs as string[]).map(getBook));
     // Demo preview titles show prices but can never be bought.
     if (books.some(book => !book || !isSaleable(book) || book.facts?._demo === "true")) return reply("A selected product is not available for sale.", 409);
     // A bundle is one line in the bag; what is delivered is the products inside it, each with its own file.
@@ -137,9 +145,8 @@ export async function POST(req: Request) {
           return reply("Purchased file storage is not configured.", 503);
       }
     }
-    const now = new Date();
     // The only pricing path: offers are priced on the server, and the customer must have seen this exact total.
-    const [offers, lines, customer, savedSettings] = await Promise.all([loadOffers(), cartLines(books as Book[], now), customerHistory(email), getSiteSettings()]);
+    const [[offers, customer, savedSettings], lines] = await Promise.all([later, cartLines(books as Book[], now, context)]);
     const basePricing = priceCart(lines, offers, { now, code: coupon || null, customer });
     const gstConfig = parseGstConfig(savedSettings.gst);
     const supplyMode = body.gstMode === "inter" || body.gstMode === "intra" ? body.gstMode : gstConfig.mode;
@@ -205,7 +212,7 @@ export async function POST(req: Request) {
       return raced[0] ? await respond(raced[0]) : reply("Checkout is pending.", 202);
     }
     if (!reader) await grantGuestOrder(id);
-    return await respond(inserted[0]);
+    return await respond(inserted[0], true);
   } catch {
     console.error("[checkout] checkout failed");
     return reply("Could not start checkout. Please try again with the same idempotency key.", 503);
