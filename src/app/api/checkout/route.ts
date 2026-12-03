@@ -14,6 +14,8 @@ import { env } from "@/lib/env";
 import { readLimitedBody, PublishingError } from "@/lib/submissions";
 import { normaliseCode, priceCart } from "@/lib/offers";
 import { cartLines, customerHistory, loadOffers } from "@/lib/offer-data";
+import { getSiteSettings } from "@/lib/site-settings";
+import { calculateGst, parseGstConfig } from "@/lib/gst";
 
 export const runtime = "nodejs";
 type CheckoutOrder = Order & { checkout_hash: string; payment_url: string | null; is_dev: boolean };
@@ -137,8 +139,12 @@ export async function POST(req: Request) {
     }
     const now = new Date();
     // The only pricing path: offers are priced on the server, and the customer must have seen this exact total.
-    const [offers, lines, customer] = await Promise.all([loadOffers(), cartLines(books as Book[], now), customerHistory(email)]);
-    const pricing = priceCart(lines, offers, { now, code: coupon || null, customer });
+    const [offers, lines, customer, savedSettings] = await Promise.all([loadOffers(), cartLines(books as Book[], now), customerHistory(email), getSiteSettings()]);
+    const basePricing = priceCart(lines, offers, { now, code: coupon || null, customer });
+    const gstConfig = parseGstConfig(savedSettings.gst);
+    const supplyMode = body.gstMode === "inter" || body.gstMode === "intra" ? body.gstMode : gstConfig.mode;
+    const gst = calculateGst(basePricing.total, gstConfig.ratePercent, supplyMode);
+    const pricing = { ...basePricing, gst, total: gst.total };
     if (body.expectedTotal !== undefined && body.expectedTotal !== pricing.total)
       return NextResponse.json({ error: "Prices changed.", pricing }, { status: 409 });
     const items = books.flatMap((book, i): OrderItem[] => {
@@ -155,11 +161,25 @@ export async function POST(req: Request) {
         includes: inside.map(p => ({ slug: p.slug, title: p.title, name: partFileName(p), file_url: p.file_url, file_format: p.file_format, file_sha256: p.file_sha256 })),
       }];
     });
-    const { subtotal, tax } = computeTotals(pricing.lines.map(l => l.base));
-    const total = pricing.total + tax;
+    const { subtotal } = computeTotals(pricing.lines.map(l => l.base));
+    const tax = gst.gstAmount;
+    const total = gst.total;
     const id = crypto.randomBytes(18).toString("base64url");
-    // Offer columns exist only once the admin turned offers on, and offers apply only then.
-    const inserted = (pricing.applied.length ? await sql`
+    // Offer and GST snapshot columns are additive; fall back cleanly if an older test schema lacks them.
+    const insertWithGst = async () => (pricing.applied.length ? await sql`
+      insert into orders (id,name,email,phone,items,subtotal,tax,total,discount,offers,gst_rate,gst_mode,cgst,sgst,igst,checkout_key,checkout_hash,reader_id,is_dev,razorpay_order_id)
+      values (${id},${name},${email},${phone},${JSON.stringify(items)}::jsonb,${subtotal},${tax},${total},${pricing.discount},${JSON.stringify(pricing.applied)}::jsonb,
+        ${gst.ratePercent},${gst.mode},${gst.cgst},${gst.sgst},${gst.igst},
+        ${key},${hash},${reader?.id || null},${configuration.dev},${configuration.dev ? `nopay_${id}` : null})
+      on conflict (checkout_key) do nothing returning *
+    ` : await sql`
+      insert into orders (id,name,email,phone,items,subtotal,tax,total,gst_rate,gst_mode,cgst,sgst,igst,checkout_key,checkout_hash,reader_id,is_dev,razorpay_order_id)
+      values (${id},${name},${email},${phone},${JSON.stringify(items)}::jsonb,${subtotal},${tax},${total},
+        ${gst.ratePercent},${gst.mode},${gst.cgst},${gst.sgst},${gst.igst},
+        ${key},${hash},${reader?.id || null},${configuration.dev},${configuration.dev ? `nopay_${id}` : null})
+      on conflict (checkout_key) do nothing returning *
+    `) as CheckoutOrder[];
+    const insertLegacy = async () => (pricing.applied.length ? await sql`
       insert into orders (id,name,email,phone,items,subtotal,tax,total,discount,offers,checkout_key,checkout_hash,reader_id,is_dev,razorpay_order_id)
       values (${id},${name},${email},${phone},${JSON.stringify(items)}::jsonb,${subtotal},${tax},${total},${pricing.discount},${JSON.stringify(pricing.applied)}::jsonb,
         ${key},${hash},${reader?.id || null},${configuration.dev},${configuration.dev ? `nopay_${id}` : null})
@@ -170,6 +190,16 @@ export async function POST(req: Request) {
         ${key},${hash},${reader?.id || null},${configuration.dev},${configuration.dev ? `nopay_${id}` : null})
       on conflict (checkout_key) do nothing returning *
     `) as CheckoutOrder[];
+    let inserted: CheckoutOrder[];
+    try {
+      inserted = await insertWithGst();
+    } catch (err) {
+      if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "42703") {
+        inserted = await insertLegacy();
+      } else {
+        throw err;
+      }
+    }
     if (!inserted.length) {
       const raced = await sql`select * from orders where checkout_key = ${key}` as CheckoutOrder[];
       return raced[0] ? await respond(raced[0]) : reply("Checkout is pending.", 202);

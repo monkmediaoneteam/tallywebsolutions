@@ -2,25 +2,32 @@
 
 import { useState } from "react";
 import { BadgePercent, TicketPercent, X } from "lucide-react";
-import type { PricedCart } from "@/lib/offers";
+import type { PricedCartWithGst } from "./usePricing";
+import { formatGstRate } from "@/lib/gst";
 import { rupees } from "@/lib/money";
 
-/** Subtotal, each applied offer, the coupon box and the total: the same numbers checkout charges. */
+/** Subtotal, each applied offer, GST breakdown, the coupon box and the total: the same numbers checkout charges. */
 export default function PricingSummary({ pricing, coupon, setCoupon, fallback, subtotal = true }: {
-  pricing: PricedCart | null; coupon: string; setCoupon: (code: string) => void; fallback: string; subtotal?: boolean;
+  pricing: PricedCartWithGst | null; coupon: string; setCoupon: (code: string) => void; fallback: string; subtotal?: boolean;
 }) {
+  const gst = pricing?.gst;
+  const showSubtotal = subtotal && pricing && (pricing.discount > 0 || (gst && gst.gstAmount > 0));
   return <>
-    {pricing && pricing.discount > 0 && <>
-      {subtotal && <div className="summary-line"><span>Subtotal</span><span>{rupees(pricing.subtotal)}</span></div>}
-      {pricing.applied.map((a) => <div className="summary-line applied-offer" key={a.id}><span><BadgePercent size={15} aria-hidden="true" />{a.code ? `Code ${a.code}` : a.name}</span><span>−{rupees(a.saving)}</span></div>)}
-    </>}
+    {showSubtotal && <div className="summary-line"><span>Subtotal</span><span>{rupees(pricing.subtotal)}</span></div>}
+    {pricing && pricing.discount > 0 && pricing.applied.map((a) => <div className="summary-line applied-offer" key={a.id}><span><BadgePercent size={15} aria-hidden="true" />{a.code ? `Code ${a.code}` : a.name}</span><span>−{rupees(a.saving)}</span></div>)}
+    {gst && gst.gstAmount > 0 && (gst.mode === "inter" ? (
+      <div className="summary-line"><span>IGST ({formatGstRate(gst.ratePercent)})</span><span>{rupees(gst.igst)}</span></div>
+    ) : <>
+      <div className="summary-line"><span>CGST ({formatGstRate(gst.ratePercent / 2)})</span><span>{rupees(gst.cgst)}</span></div>
+      <div className="summary-line"><span>SGST ({formatGstRate(gst.ratePercent / 2)})</span><span>{rupees(gst.sgst)}</span></div>
+    </>)}
     {pricing && <CouponBox coupon={coupon} setCoupon={setCoupon} result={pricing.coupon} />}
     <div className="summary-line summary-total"><span>Total</span><span>{pricing ? rupees(pricing.total) : fallback}</span></div>
     {pricing && pricing.discount > 0 && <p className="you-save">You save {rupees(pricing.discount)}</p>}
   </>;
 }
 
-export function CouponBox({ coupon, setCoupon, result }: { coupon: string; setCoupon: (code: string) => void; result: PricedCart["coupon"] }) {
+export function CouponBox({ coupon, setCoupon, result }: { coupon: string; setCoupon: (code: string) => void; result: PricedCartWithGst["coupon"] }) {
   const [draft, setDraft] = useState(coupon);
   if (coupon && result?.ok) return <p className="coupon-applied"><TicketPercent size={15} aria-hidden="true" />Code {result.code} applied
     <button type="button" className="icon-plain" aria-label="Remove code" onClick={() => { setCoupon(""); setDraft(""); }}><X size={15} aria-hidden="true" /></button></p>;

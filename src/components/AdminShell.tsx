@@ -7,11 +7,11 @@ import Link from "next/link";
 import type { ComponentType } from "react";
 import {
   Bell, ChartNoAxesColumn, FolderTree, HardDrive, Image, Layers, LayoutDashboard, LayoutList, LogOut,
-  Package, Palette, Search, Settings2, ShoppingBag, Store, Tag, Truck, Users, Download,
+  Package, Palette, Percent, Search, Settings2, ShoppingBag, Store, Tag, Truck, Users, Download,
 } from "lucide-react";
 import { STORE } from "@/lib/store";
 
-export type AdminSection = "overview" | "analytics" | "orders" | "books" | "offers" | "categories" | "authors" | "collections" | "banners" | "seo" | "modules" | "homepage" | "theme" | "reviews" | "delivery" | "storage";
+export type AdminSection = "overview" | "analytics" | "orders" | "books" | "offers" | "categories" | "gst" | "authors" | "collections" | "banners" | "seo" | "modules" | "homepage" | "theme" | "reviews" | "delivery" | "storage";
 
 type Icon = ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
 const nav: { key: AdminSection; label: string; href: string; icon: Icon; group: "Store" | "Content" | "Platform" }[] = [
@@ -21,6 +21,7 @@ const nav: { key: AdminSection; label: string; href: string; icon: Icon; group: 
   { key: "books", label: "Products", href: "/admin/products", icon: Package, group: "Store" },
   { key: "offers", label: "Offers", href: "/admin/offers", icon: Tag, group: "Store" },
   { key: "categories", label: "Categories", href: "/admin/categories", icon: FolderTree, group: "Store" },
+  { key: "gst", label: "GST settings", href: "/admin/gst", icon: Percent, group: "Store" },
   { key: "collections", label: "Bundles", href: "/admin/platform/collections", icon: Layers, group: "Content" },
   { key: "banners", label: "Banners", href: "/admin/banners", icon: Image, group: "Content" },
   { key: "seo", label: "SEO", href: "/admin/seo", icon: Search, group: "Content" },
