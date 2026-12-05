@@ -4,6 +4,8 @@ const config: NextConfig = {
   devIndicators: false,
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
+  // Images are sized by our own routes, not Vercel's optimiser (see src/lib/image-loader.ts).
+  images: { loader: "custom", loaderFile: "./src/lib/image-loader.ts" },
   serverExternalPackages: ['@electric-sql/pglite'],
   // Book files live outside /public so they are never statically served.
   // They still must be bundled into the serverless function that reads them.

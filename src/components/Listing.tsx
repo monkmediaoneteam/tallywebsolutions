@@ -40,7 +40,7 @@ export default function Listing({ base, title, intro, banner, promo, books, para
         </div>
       </aside>
       <section className="results" aria-label="Results">
-        <div className="results-bar"><p role="status">{page.total} {page.total === 1 ? "add-on" : "add-ons"}</p>
+        <div className="results-bar"><p role="status">{countLabel(results)}</p>
           <nav aria-label="Sort" className="sort-row"><span className="eyebrow">Sort</span>{SORT_LABELS.map(([value, label]) =>
             <Link key={value || "relevance"} className="chip" aria-current={params.sort === value ? "true" : undefined} href={listingHref(base, params, { sort: value })}>{label}</Link>)}</nav></div>
         {chips.length > 0 && <ul className="active-chips" aria-label="Active filters">{chips.map((c) =>
@@ -55,4 +55,13 @@ export default function Listing({ base, title, intro, banner, promo, books, para
       </section>
     </div>
   </div>;
+}
+
+// "50 add-ons and 6 bundles", not "56 add-ons": a bundle is a pack of add-ons, not one more add-on.
+function countLabel(results: PublicBook[]) {
+  const bundles = results.filter((b) => b.bundle).length, single = results.length - bundles;
+  const part = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (!bundles) return part(single, "add-on", "add-ons");
+  if (!single) return part(bundles, "bundle", "bundles");
+  return `${part(single, "add-on", "add-ons")} and ${part(bundles, "bundle", "bundles")}`;
 }
