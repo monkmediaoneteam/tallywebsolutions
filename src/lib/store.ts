@@ -20,7 +20,7 @@ export const STORE = {
   packDiscountPercent: 5,
 
   /** Footer copy. Lives here so the footer, legal pages and metadata read from one place. */
-  footerAbout: "Tally add-ons and business software. Instant download.",
+  footerAbout: "Powerful Tally add-ons to work smarter.",
   footerLegal: "Digital downloads only · Prices in INR",
 
   /** Platform-level, never title-level: this shop is a growing catalogue that

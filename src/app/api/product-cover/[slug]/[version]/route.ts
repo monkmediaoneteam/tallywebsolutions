@@ -1,20 +1,29 @@
 import { get } from "@vercel/blob";
+import sharp from "sharp";
 import { sql } from "@/lib/db";
+import { COVER_WIDTHS } from "@/lib/cover-widths";
 
 export const runtime = "nodejs";
 
 // Serves covers uploaded from admin (covers saved before the rename still say /api/book-cover; next.config rewrites those here). The URL carries a content version, so it can be cached for good.
-export async function GET(_req: Request, { params }: { params: Promise<{ slug: string; version: string }> }) {
+// ?w= returns a WebP resized here, so pages do not depend on Vercel's image optimiser (its plan quota ran out and it answered 402, leaving blank covers).
+export async function GET(req: Request, { params }: { params: Promise<{ slug: string; version: string }> }) {
   const { slug, version } = await params;
   if (!/^[a-z0-9-]{1,101}$/.test(slug) || !/^[a-f0-9]{12}$/.test(version)) return new Response("Not found", { status: 404 });
+  const w = new URL(req.url).searchParams.get("w");
+  const width = w === null ? null : Number(w);
+  if (width !== null && !COVER_WIDTHS.includes(width)) return new Response("Not found", { status: 404 });
   const rows = await sql`select facts->>'_cover_blob' as pathname from books where slug=${slug} and cover in (${`/api/product-cover/${slug}/${version}`}, ${`/api/book-cover/${slug}/${version}`})` as { pathname: string | null }[];
   const pathname = rows[0]?.pathname;
   if (!pathname || !process.env.BLOB_READ_WRITE_TOKEN) return new Response("Not found", { status: 404 });
   const result = await get(pathname, { access: "private" });
   if (!result || result.statusCode !== 200) return new Response("Not found", { status: 404 });
-  return new Response(result.stream, { headers: {
-    "Content-Type": result.blob.contentType || "image/jpeg",
-    "Cache-Control": "public, max-age=31536000, immutable",
-    "X-Content-Type-Options": "nosniff",
+  // Cached by browsers and by Vercel's CDN (s-maxage), so each size is made once per version.
+  const cache = "public, max-age=31536000, s-maxage=31536000, immutable";
+  if (width === null) return new Response(result.stream, { headers: {
+    "Content-Type": result.blob.contentType || "image/jpeg", "Cache-Control": cache, "X-Content-Type-Options": "nosniff",
   } });
+  const original = Buffer.from(await new Response(result.stream).arrayBuffer());
+  const resized = await sharp(original).resize({ width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  return new Response(new Uint8Array(resized), { headers: { "Content-Type": "image/webp", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
 }
