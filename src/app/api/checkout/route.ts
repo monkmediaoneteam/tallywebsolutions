@@ -112,29 +112,32 @@ export async function POST(req: Request) {
     // shortcut: email cap can be bypassed by address rotation; add shared abuse controls if needed.
     const recent = await sql`select count(*)::int as n from orders where email = ${email} and created_at > now() - interval '1 hour'` as { n: number }[];
     if ((recent[0]?.n || 0) >= 10) return reply("Too many attempts. Please try again later.", 429);
+    const previewMode = configuration.dev && process.env.ALLOW_PREVIEW_CHECKOUT === "true";
     const books = await Promise.all((slugs as string[]).map(getBook));
-    // Demo preview titles show prices but can never be bought.
-    if (books.some(book => !book || !isSaleable(book) || book.facts?._demo === "true")) return reply("A selected product is not available for sale.", 409);
+    // Demo preview titles show prices but can never be bought in production.
+    if (books.some(book => !book || !isSaleable(book) || (!previewMode && book.facts?._demo === "true"))) return reply("A selected product is not available for sale.", 409);
     // A bundle is one line in the bag; what is delivered is the products inside it, each with its own file.
     const parts = await bundleParts(books as Book[]);
     if ([...parts.values()].some(inside => inside.length < 2)) return reply("A selected bundle is not available for sale.", 409);
     const delivered = (books as Book[]).flatMap(book => parts.get(book.slug) ?? [book]);
     if (new Set(delivered.map(book => book.slug)).size !== delivered.length)
       return reply("Your bag has a bundle and an add-on that is already inside it, or two bundles that share add-ons. Remove one and try again.", 409);
-    for (const book of delivered) {
-      if (!book?.file_url || !normaliseFileType(book.file_format)) return reply("Purchased file is not configured for delivery.", 503);
-      if (typeof book.file_sha256 !== "string" || book.file_sha256.length !== 64 || !/^[a-f0-9]{64}$/i.test(book.file_sha256))
-        return reply("Purchased file integrity is not configured for delivery.", 503);
-      if (book.file_url.startsWith("private:")) {
-        if (!/^[^\\/:\x00]+$/.test(book.file_url.slice(8)) || [".", ".."].includes(book.file_url.slice(8)))
-          return reply("Purchased file is not configured for delivery.", 503);
-      } else {
-        const url = new URL(book.file_url);
-        const privateBlob = /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname);
-        const allowed = (process.env.BOOK_STORAGE_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase());
-        if (url.protocol !== "https:" || url.username || url.password || url.port ||
-            (privateBlob ? !env("BLOB_READ_WRITE_TOKEN") : !allowed.includes(url.hostname.toLowerCase())))
-          return reply("Purchased file storage is not configured.", 503);
+    if (!previewMode) {
+      for (const book of delivered) {
+        if (!book?.file_url || !normaliseFileType(book.file_format)) return reply("Purchased file is not configured for delivery.", 503);
+        if (typeof book.file_sha256 !== "string" || book.file_sha256.length !== 64 || !/^[a-f0-9]{64}$/i.test(book.file_sha256))
+          return reply("Purchased file integrity is not configured for delivery.", 503);
+        if (book.file_url.startsWith("private:")) {
+          if (!/^[^\\/:\x00]+$/.test(book.file_url.slice(8)) || [".", ".."].includes(book.file_url.slice(8)))
+            return reply("Purchased file is not configured for delivery.", 503);
+        } else {
+          const url = new URL(book.file_url);
+          const privateBlob = /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname);
+          const allowed = (process.env.BOOK_STORAGE_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase());
+          if (url.protocol !== "https:" || url.username || url.password || url.port ||
+              (privateBlob ? !env("BLOB_READ_WRITE_TOKEN") : !allowed.includes(url.hostname.toLowerCase())))
+            return reply("Purchased file storage is not configured.", 503);
+        }
       }
     }
     const now = new Date();
