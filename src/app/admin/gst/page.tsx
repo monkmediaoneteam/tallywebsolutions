@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
-import { readSiteSetting } from "@/lib/site-settings";
-import { parseGstConfig } from "@/lib/gst";
+import { getGstConfig, readSiteSetting } from "@/lib/site-settings";
 import AdminShell from "@/components/AdminShell";
 import GstForm from "./GstForm";
 
@@ -11,8 +10,7 @@ export const metadata = { title: "GST settings", robots: { index: false, follow:
 export default async function GstSettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { saved, error } = await searchParams;
   if (!(await isAdmin())) redirect("/admin/login");
-  const stored = await readSiteSetting("gst");
-  const initial = parseGstConfig(stored.value);
+  const [stored, initial] = await Promise.all([readSiteSetting("gst"), getGstConfig()]);
 
   return (
     <AdminShell active="gst" title="GST settings" subtitle="Set your GST percentage and tax mode. Future invoices apply this rate automatically while past invoices keep their original rate.">

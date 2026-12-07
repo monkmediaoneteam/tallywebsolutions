@@ -4,17 +4,19 @@ import Link from "next/link";
 import { Check, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { rupees } from "@/lib/money";
+import { formatGstRate } from "@/lib/gst";
 import { useCart } from "./CartProvider";
 import Cover from "./Cover";
 
 type Line = { slug: string; title: string; cover: string | null; authorship: string | null; price: number; regular: number; onSale: boolean; saleable: boolean };
+type DrawerPricing = { discount: number; total: number; gst?: { ratePercent: number; gstAmount: number; total: number } };
 
 export default function CartDrawer() {
   const cart = useCart();
   const dialog = useRef<HTMLDialogElement>(null);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [discount, setDiscount] = useState(0);
+  const [pricing, setPricing] = useState<DrawerPricing | null>(null);
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
@@ -26,13 +28,16 @@ export default function CartDrawer() {
     let live = true;
     setFailed(false);
     fetch("/api/cart/summary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slugs: cart.slugs }) })
-      .then((r) => r.ok ? r.json() : Promise.reject()).then((d: { books: Line[]; pricing: { discount: number } | null }) => { if (live) { setLines(d.books); setDiscount(d.pricing?.discount ?? 0); } })
+      .then((r) => r.ok ? r.json() : Promise.reject()).then((d: { books: Line[]; pricing: DrawerPricing | null }) => { if (live) { setLines(d.books); setPricing(d.pricing); } })
       .catch(() => { if (live) { setLines(null); setFailed(true); } });
     return () => { live = false; };
   }, [cart.drawerOpen, cart.slugs]);
   const added = lines?.find((l) => l.slug === cart.lastAdded);
   const payable = lines?.filter((l) => l.saleable) ?? [];
   const subtotal = payable.reduce((sum, l) => sum + l.price, 0);
+  const discount = pricing?.discount ?? 0;
+  const gst = pricing?.gst;
+  const finalTotal = pricing?.total ?? (subtotal - discount);
   return <dialog ref={dialog} className="cart-drawer" aria-labelledby="drawer-title" onClose={cart.closeDrawer} onClick={(e) => { if (e.target === dialog.current) cart.closeDrawer(); }}>
     <div className="drawer-head"><h2 id="drawer-title">Your bag ({cart.slugs.length})</h2>
       <button type="button" className="round-btn" onClick={cart.closeDrawer} aria-label="Close bag"><X size={18} aria-hidden="true" /></button></div>
@@ -46,8 +51,9 @@ export default function CartDrawer() {
           <button type="button" className="icon-plain" onClick={() => cart.remove(l.slug)} aria-label={`Remove ${l.title} from bag`}><Trash2 size={17} aria-hidden="true" /></button></li>)}</ul>}
     <div className="drawer-foot">
       {lines && payable.length > 0 && discount > 0 && <p className="drawer-offer"><span>Offers</span><span>−{rupees(discount)}</span></p>}
-      {lines && payable.length > 0 && <p className="drawer-subtotal"><span>{discount > 0 ? "Total" : "Subtotal"}</span><strong>{rupees(subtotal - discount)}</strong></p>}
-      <p className="drawer-note">Final prices are confirmed at checkout.</p>
+      {lines && payable.length > 0 && gst && gst.gstAmount > 0 && <p className="drawer-offer"><span>GST ({formatGstRate(gst.ratePercent)})</span><span>{rupees(gst.gstAmount)}</span></p>}
+      {lines && payable.length > 0 && <p className="drawer-subtotal"><span>{gst && gst.gstAmount > 0 ? "Final Pay" : discount > 0 ? "Total" : "Subtotal"}</span><strong>{rupees(finalTotal)}</strong></p>}
+      <p className="drawer-note">{gst && gst.gstAmount > 0 ? "Includes GST. Confirmed at checkout." : "Final prices are confirmed at checkout."}</p>
       <div className="drawer-actions"><Link className="btn btn-outline" href="/cart" onClick={cart.closeDrawer}>View bag</Link>
         <Link className="btn btn-neel" href="/checkout" onClick={cart.closeDrawer}>Checkout</Link></div>
     </div>

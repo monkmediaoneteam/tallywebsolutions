@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { sql } from "./db";
+import { parseGstConfig, type GstConfig } from "./gst";
 
 export type SettingKey = "home_layout" | "theme" | "gst";
 type Rows = { key: string; value: unknown }[];
@@ -35,3 +36,15 @@ export async function readSiteSetting(key: SettingKey): Promise<{ value: unknown
     throw error;
   }
 }
+
+/** Read GST config: uses saved Admin value, defaults to 18% when site_settings exists, or 0% if table is missing. */
+export const getGstConfig = cache(async (): Promise<GstConfig> => {
+  try {
+    const rows = await sql`select value from site_settings where key = 'gst'` as { value: unknown }[];
+    return parseGstConfig(rows[0]?.value);
+  } catch (error) {
+    if (isMissingTable(error)) return { ratePercent: 0, mode: "intra", gstin: "", sellerState: "" };
+    console.error("[site-settings] gst read failed", error instanceof Error ? error.message : error);
+    return parseGstConfig(null);
+  }
+});

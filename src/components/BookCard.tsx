@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { PublicBook } from "./book-data";
 import AddToCart from "./AddToCart";
+import GstPriceNote from "./GstPriceNote";
 import Price from "./Price";
 import QuickView from "./QuickView";
 import WishlistButton from "./WishlistButton";
@@ -24,7 +25,7 @@ export default function BookCard({ book, enabled, morph = true }: { book: Public
       <p className="eyebrow card-meta">{book.file_format || "Digital download"}</p>
       <h3 className="card-title"><Link href={href(book)}>{book.title}</Link></h3>
       {book.authorship && !isStoreOwned(book.authorship) && <p className="card-author">{book.authorship}</p>}
-      <div className="card-foot"><Price book={{ ...book, comingSoon: false }} /><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} /></div>
+      <div className="card-foot"><div><Price book={{ ...book, comingSoon: false }} />{book.saleable && book.price > 0 && <GstPriceNote price={book.price} />}</div><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} /></div>
     </div>
   </article>;
 }

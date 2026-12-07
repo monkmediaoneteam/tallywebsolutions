@@ -9,7 +9,7 @@ import { publicModules, contentUrl } from "@/components/content-data";
 import { buildNav } from "@/lib/navigation";
 import { getReader } from "@/lib/reader-auth";
 import WishlistProvider from "@/components/WishlistProvider";
-import { getSiteSettings } from "@/lib/site-settings";
+import { getSiteSettings, getGstConfig } from "@/lib/site-settings";
 import { themeCss } from "@/lib/theme";
 import Reveal from "@/components/motion/Reveal";
 
@@ -24,9 +24,9 @@ async function frameData() {
 }
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [{ nav, categories, previews, bundles, announcement }, reader, saved] = await Promise.all([frameData(), getReader().catch(() => null), getSiteSettings()]);
+  const [{ nav, categories, previews, bundles, announcement }, reader, saved, gstConfig] = await Promise.all([frameData(), getReader().catch(() => null), getSiteSettings(), getGstConfig()]);
   const theme = themeCss(saved.theme);
-  return <CartProvider bundles={bundles}><WishlistProvider signedIn={!!reader}>
+  return <CartProvider bundles={bundles} gstRate={gstConfig.ratePercent}><WishlistProvider signedIn={!!reader}>
     {theme && <style id="theme-settings" dangerouslySetInnerHTML={{ __html: theme }} />}
     <a href="#main" className="skip-link" tabIndex={0}>Skip to content</a>
     <StoreHeader name={STORE.name} nav={nav} announcement={announcement} previews={previews} />

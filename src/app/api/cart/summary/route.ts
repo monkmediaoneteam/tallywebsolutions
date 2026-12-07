@@ -4,8 +4,8 @@ import { checkOrigin } from "@/lib/reader-auth";
 import { publicBook, visibleBook } from "@/components/book-data";
 import { priceCart } from "@/lib/offers";
 import { cartLineContext, cartLines, loadOffers } from "@/lib/offer-data";
-import { getSiteSettings } from "@/lib/site-settings";
-import { calculateGst, parseGstConfig } from "@/lib/gst";
+import { getGstConfig } from "@/lib/site-settings";
+import { calculateGst } from "@/lib/gst";
 
 export const runtime = "nodejs";
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,100}$/;
@@ -21,13 +21,12 @@ export async function POST(req: Request) {
   // Every read starts at once: none depends on another, and each is a round trip to the database.
   const context = cartLineContext();
   context.catch(() => {});
-  const [found, offers, saved] = await Promise.all([Promise.all([...new Set(slugs as string[])].map(getBook)), loadOffers(), getSiteSettings()]);
+  const [found, offers, gstConfig] = await Promise.all([Promise.all([...new Set(slugs as string[])].map(getBook)), loadOffers(), getGstConfig()]);
   const rows = found.filter((b): b is Book => !!b && visibleBook(b));
   const books = rows.map((b) => publicBook(b, now))
     .map(({ slug, title, cover, authorship, price, regular, onSale, saleable }) => ({ slug, title, cover, authorship, price, regular, onSale, saleable }));
   const forSale = rows.filter((b) => publicBook(b, now).saleable);
   const basePricing = forSale.length ? priceCart(await cartLines(forSale, now, context), offers, { now, code: (coupon as string | undefined) || null, customer: null }) : null;
-  const gstConfig = parseGstConfig(saved.gst);
   const mode = gstMode === "inter" || gstMode === "intra" ? gstMode : gstConfig.mode;
   const pricing = basePricing ? (() => {
     const gst = calculateGst(basePricing.total, gstConfig.ratePercent, mode);

@@ -21,13 +21,13 @@ export type GstBreakdown = {
 };
 
 export const DEFAULT_GST_CONFIG: GstConfig = {
-  ratePercent: 0,
+  ratePercent: 18,
   mode: "intra",
   gstin: "",
   sellerState: "",
 };
 
-/** Parse and clamp a user/admin-supplied GST config safely. */
+/** Parse and clamp a user/admin-supplied GST config safely. Falls back to DEFAULT_GST_CONFIG when unset. */
 export function parseGstConfig(raw: unknown): GstConfig {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_GST_CONFIG };
   const obj = raw as Record<string, unknown>;

@@ -22,12 +22,12 @@ export function parseCart(value: string | null): string[] {
 
 export type BundleMap = Record<string, { title: string; items: string[] }>;
 
-type Cart = { slugs: string[]; ready: boolean; error: string; add: (slug: string, options?: { quiet?: boolean }) => void; remove: (slug: string) => void;
+type Cart = { slugs: string[]; ready: boolean; error: string; gstRate: number; add: (slug: string, options?: { quiet?: boolean }) => void; remove: (slug: string) => void;
   coveredByBundle: (slug: string) => string | null; notice: string; clearNotice: () => void;
   drawerOpen: boolean; openDrawer: () => void; closeDrawer: () => void; lastAdded: string | null };
 const CartContext = createContext<Cart | null>(null);
 
-export default function CartProvider({ children, bundles = {} }: { children: React.ReactNode; bundles?: BundleMap }) {
+export default function CartProvider({ children, bundles = {}, gstRate = 0 }: { children: React.ReactNode; bundles?: BundleMap; gstRate?: number }) {
   const [slugs, setSlugs] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -71,7 +71,7 @@ export default function CartProvider({ children, bundles = {} }: { children: Rea
     setPendingBundle(null);
     if (!quiet) setDrawerOpen(true);
   }
-  return <CartContext.Provider value={{ slugs, ready, error, notice, clearNotice: () => setNotice(""), coveredByBundle,
+  return <CartContext.Provider value={{ slugs, ready, error, gstRate, notice, clearNotice: () => setNotice(""), coveredByBundle,
     add: (slug, options) => {
       const parentTitle = coveredByBundle(slug);
       if (parentTitle) {
@@ -115,6 +115,10 @@ export default function CartProvider({ children, bundles = {} }: { children: Rea
       </div>
     </div>}
   </CartContext.Provider>;
+}
+
+export function useOptionalCart() {
+  return useContext(CartContext);
 }
 
 export function useCart() {
