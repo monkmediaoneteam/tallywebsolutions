@@ -14,8 +14,8 @@ import { env } from "@/lib/env";
 import { readLimitedBody, PublishingError } from "@/lib/submissions";
 import { normaliseCode, priceCart } from "@/lib/offers";
 import { cartLines, customerHistory, loadOffers } from "@/lib/offer-data";
-import { getSiteSettings } from "@/lib/site-settings";
-import { calculateGst, parseGstConfig } from "@/lib/gst";
+import { getGstConfig } from "@/lib/site-settings";
+import { calculateGst } from "@/lib/gst";
 
 export const runtime = "nodejs";
 type CheckoutOrder = Order & { checkout_hash: string; payment_url: string | null; is_dev: boolean };
@@ -139,9 +139,8 @@ export async function POST(req: Request) {
     }
     const now = new Date();
     // The only pricing path: offers are priced on the server, and the customer must have seen this exact total.
-    const [offers, lines, customer, savedSettings] = await Promise.all([loadOffers(), cartLines(books as Book[], now), customerHistory(email), getSiteSettings()]);
+    const [offers, lines, customer, gstConfig] = await Promise.all([loadOffers(), cartLines(books as Book[], now), customerHistory(email), getGstConfig()]);
     const basePricing = priceCart(lines, offers, { now, code: coupon || null, customer });
-    const gstConfig = parseGstConfig(savedSettings.gst);
     const supplyMode = body.gstMode === "inter" || body.gstMode === "intra" ? body.gstMode : gstConfig.mode;
     const gst = calculateGst(basePricing.total, gstConfig.ratePercent, supplyMode);
     const pricing = { ...basePricing, gst, total: gst.total };

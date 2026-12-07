@@ -4,8 +4,8 @@ import { checkOrigin } from "@/lib/reader-auth";
 import { publicBook, visibleBook } from "@/components/book-data";
 import { priceCart } from "@/lib/offers";
 import { cartLines, loadOffers } from "@/lib/offer-data";
-import { getSiteSettings } from "@/lib/site-settings";
-import { calculateGst, parseGstConfig } from "@/lib/gst";
+import { getGstConfig } from "@/lib/site-settings";
+import { calculateGst } from "@/lib/gst";
 
 export const runtime = "nodejs";
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,100}$/;
@@ -23,8 +23,7 @@ export async function POST(req: Request) {
     .map(({ slug, title, cover, authorship, price, regular, onSale, saleable }) => ({ slug, title, cover, authorship, price, regular, onSale, saleable }));
   const forSale = rows.filter((b) => publicBook(b, now).saleable);
   const basePricing = forSale.length ? priceCart(await cartLines(forSale, now), await loadOffers(), { now, code: (coupon as string | undefined) || null, customer: null }) : null;
-  const saved = await getSiteSettings();
-  const gstConfig = parseGstConfig(saved.gst);
+  const gstConfig = await getGstConfig();
   const mode = gstMode === "inter" || gstMode === "intra" ? gstMode : gstConfig.mode;
   const pricing = basePricing ? (() => {
     const gst = calculateGst(basePricing.total, gstConfig.ratePercent, mode);
