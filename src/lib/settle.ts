@@ -1,5 +1,5 @@
 import { sql, type Order } from "./db";
-import { fetchPaymentLink, findPaymentLink, validateLink, fetchOrderPayments } from "./razorpay";
+import { fetchPaymentLink, findPaymentLink, validateLink, fetchOrderPayments, findRazorpayOrder, validateMagicOrder } from "./razorpay";
 import { fulfilOrder } from "./fulfil";
 
 // Let callers distinguish provider failures from orders that remain unpaid.
@@ -9,7 +9,18 @@ export async function settleFromRazorpay(order: Order): Promise<boolean> {
   if (ref?.startsWith("nopay_")) return fulfilOrder(ref, null);
   if (!ref) {
     const attempts = await sql`select state, attempts from payment_attempts where order_id = ${order.id}` as { state: string; attempts: number }[];
+    // Older orders used a payment link; checkout now creates a Razorpay order (receipt = our order id) for the popup.
     const link = await findPaymentLink(order.id);
+    const provider = link ? null : await findRazorpayOrder(order.id);
+    if (provider) {
+      validateMagicOrder(provider, order.id, order.total);
+      const rows = await sql`update orders set razorpay_order_id = ${provider.id} where id = ${order.id} and razorpay_order_id is null returning id` as { id: string }[];
+      if (!rows.length) return false;
+      await sql`update payment_attempts set state = 'ready', updated_at = now() where order_id = ${order.id}`;
+      const payments = await fetchOrderPayments(provider.id);
+      const paid = payments.find(p => p.status === "captured" || p.status === "refunded");
+      return paid ? fulfilOrder(provider.id, paid.id) : false;
+    }
     if (!link) {
       const attempt = attempts[0];
       // Only a rejected creation can be retried; an absent link cannot disprove a timed-out POST.

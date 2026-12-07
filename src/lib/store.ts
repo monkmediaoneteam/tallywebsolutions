@@ -4,12 +4,12 @@
  * one of them — a book's own publisher and contributors are part of the book
  * record, not the shop.
  *
- * Rename the store by setting NEXT_PUBLIC_STORE_NAME, or by editing below.
+ * Rename the store by editing below (the old NEXT_PUBLIC_STORE_NAME setting is no longer read).
  */
 
 export const STORE = {
   /** Shown in the navbar, page titles and emails. */
-  name: process.env.NEXT_PUBLIC_STORE_NAME || 'tallysync',
+  name: 'TallySync',
 
   /** Small label above the headline. */
   kicker: "Digital downloads",
@@ -20,7 +20,7 @@ export const STORE = {
   packDiscountPercent: 5,
 
   /** Footer copy. Lives here so the footer, legal pages and metadata read from one place. */
-  footerAbout: "Tally add-ons and business software. Instant download.",
+  footerAbout: "Powerful Tally add-ons to work smarter.",
   footerLegal: "Digital downloads only · Prices in INR",
 
   /** Platform-level, never title-level: this shop is a growing catalogue that

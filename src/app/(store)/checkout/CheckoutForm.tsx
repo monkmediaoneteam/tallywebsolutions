@@ -11,6 +11,39 @@ import PricingSummary from "@/components/PricingSummary";
 import { useCoupon, usePricing } from "@/components/usePricing";
 
 type Field = "name" | "email" | "phone";
+
+// Razorpay Magic Checkout runs in a popup over this page (one_click_checkout). The script is preloaded by the checkout page.
+import { MAGIC_CHECKOUT_SRC } from "@/lib/magic-checkout";
+type PopupOptions = { key: string; order_id: string; name: string; prefill: { name?: string; email?: string; contact?: string } };
+type PopupResult = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
+declare global { interface Window { Razorpay?: new (options: Record<string, unknown>) => { open(): void } } }
+let scriptLoad: Promise<void> | null = null;
+function loadPopupScript() {
+  if (window.Razorpay) return Promise.resolve();
+  scriptLoad ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = MAGIC_CHECKOUT_SRC; script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => { scriptLoad = null; reject(new Error("Payment window could not load.")); };
+    document.head.appendChild(script);
+  });
+  return scriptLoad;
+}
+function openPopup(orderId: string, options: PopupOptions, onClose: () => void) {
+  const Razorpay = window.Razorpay;
+  if (!Razorpay) throw new Error("Payment window unavailable.");
+  new Razorpay({
+    ...options, one_click_checkout: true, show_coupons: true,
+    theme: { color: "#15803d" },
+    modal: { ondismiss: onClose },
+    handler: async (result: PopupResult) => {
+      // The order page confirms the payment with Razorpay too, so it is opened whether or not this call succeeds.
+      await fetch("/api/checkout/confirm", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ orderId, ...result }) }).catch(() => null);
+      window.location.assign(`/order/${encodeURIComponent(orderId)}`);
+    },
+  }).open();
+}
 const CHECKOUT_KEY = "ayurveda-book-store-checkout";
 
 // Only known customer messages may cross from the API into the checkout page.
@@ -81,6 +114,13 @@ export default function CheckoutForm({ books, initialSlug, enabled }: { books: P
         setErr(checkoutError(response.status, data.error));
       } else if (data.pending || response.status === 202) {
         setErr({ message: "Your payment link is still being prepared. Please retry in a moment." });
+      } else if (data.razorpay && typeof data.razorpay.order_id === "string" && typeof data.orderId === "string") {
+        await loadPopupScript();
+        openPopup(data.orderId, data.razorpay as PopupOptions, () => {
+          setErr({ message: "Payment was not completed. You can try again." });
+          setBusy(false); submitting.current = false;
+        });
+        return;
       } else if (typeof data.paymentUrl === "string") {
         const destination = new URL(data.paymentUrl);
         if (destination.protocol !== "https:") throw new Error("Invalid payment destination.");
