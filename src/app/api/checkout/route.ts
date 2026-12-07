@@ -5,13 +5,13 @@ import { sql, getBook, type Book, type Order, type OrderItem } from "@/lib/db";
 import { computeTotals } from "@/lib/money";
 import { partFileName } from "@/lib/bundles";
 import { bundleParts } from "@/lib/bundle-data";
-import { checkoutConfiguration, createMagicOrder, PaymentLinkCreationRejected } from "@/lib/razorpay";
+import { checkoutConfiguration, createMagicOrder, createPaymentLink, PaymentLinkCreationRejected } from "@/lib/razorpay";
 import { STORE } from "@/lib/store";
 import { fulfilOrder } from "@/lib/fulfil";
 import { isSaleable } from "@/lib/catalogue";
 import { canAccessOrder, getReader, grantGuestOrder, checkOrigin } from "@/lib/reader-auth";
 import { validateEmail, validatePhone, validateName } from "@/lib/validate";
-import { env } from "@/lib/env";
+import { env, flag } from "@/lib/env";
 import { readLimitedBody, PublishingError } from "@/lib/submissions";
 import { normaliseCode, priceCart } from "@/lib/offers";
 import { cartLineContext, cartLines, customerHistory, loadOffers } from "@/lib/offer-data";
@@ -97,19 +97,43 @@ export async function POST(req: Request) {
         return NextResponse.json({ orderId: id, pending: true }, { status: 202 });
       }
       try {
-        const provider = await createMagicOrder({
-          orderId: id, amountPaise: order.total, site: configuration.site,
-          items: order.items.map(i => ({ slug: i.slug, title: i.title, price: i.price })),
+        // The API key alone takes payments: a Razorpay payment link, confirmed when the customer returns to their order page
+        // (and by the webhook or the nightly check if one is set up). Magic Checkout's popup is opt-in (MAGIC_CHECKOUT=true),
+        // and if Razorpay rejects a Magic order (the account is not enabled for it), the customer still gets a payment link.
+        if (flag("MAGIC_CHECKOUT")) {
+          try {
+            const provider = await createMagicOrder({
+              orderId: id, amountPaise: order.total, site: configuration.site,
+              items: order.items.map(i => ({ slug: i.slug, title: i.title, price: i.price })),
+            });
+            await sql`
+              with attached as (
+                update orders set razorpay_order_id = ${provider.id}
+                where id = ${id} and razorpay_order_id is null returning id
+              )
+              update payment_attempts set state = 'ready', updated_at = now()
+              where order_id in (select id from attached)
+            `;
+            return popup(provider.id);
+          } catch (magicError) {
+            if (!(magicError instanceof PaymentLinkCreationRejected)) throw magicError;
+            console.error("[checkout] Magic Checkout rejected; using a payment link");
+          }
+        }
+        const link = await createPaymentLink({
+          amountPaise: order.total, orderId: id, name: order.name || name, email: order.email, phone: order.phone || phone,
+          description: order.items.map(i => i.title).join(", ").slice(0, 200),
+          callbackUrl: `${configuration.site}/order/${id}`,
         });
         await sql`
           with attached as (
-            update orders set razorpay_order_id = ${provider.id}
+            update orders set razorpay_order_id = ${link.id}, razorpay_link_id = ${link.id}, payment_url = ${link.short_url}
             where id = ${id} and razorpay_order_id is null returning id
           )
           update payment_attempts set state = 'ready', updated_at = now()
           where order_id in (select id from attached)
         `;
-        return popup(provider.id);
+        return NextResponse.json({ orderId: id, paymentUrl: link.short_url });
       } catch (error) {
         await sql`update payment_attempts set state = ${error instanceof PaymentLinkCreationRejected ? 'failed' : 'unknown'}, updated_at = now() where order_id = ${id} and state = 'creating'`;
         console.error("[checkout] provider creation needs reconciliation");
