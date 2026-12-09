@@ -9,7 +9,7 @@
 
 export const STORE = {
   /** Shown in the navbar, page titles and emails. */
-  name: 'TallySync',
+  name: 'tallysync',
 
   /** Small label above the headline. */
   kicker: "Digital downloads",
@@ -20,7 +20,7 @@ export const STORE = {
   packDiscountPercent: 5,
 
   /** Footer copy. Lives here so the footer, legal pages and metadata read from one place. */
-  footerAbout: "Powerful Tally add-ons to work smarter.",
+  footerAbout: "Powerful Tally add-ons to work smarter",
   footerLegal: "Digital downloads only · Prices in INR",
 
   /** Platform-level, never title-level: this shop is a growing catalogue that
@@ -34,10 +34,10 @@ export const STORE = {
    * to appear on invoices. It must match the Razorpay account holder even when
    * the storefront itself is unbranded.
    */
-  legalEntity: process.env.LEGAL_ENTITY_NAME || '',
-  legalAddress: process.env.LEGAL_ENTITY_ADDRESS || '',
-  supportEmail: process.env.SUPPORT_EMAIL || '',
-  supportPhone: process.env.SUPPORT_PHONE || '',
+  legalEntity: 'TallySync',
+  legalAddress: '',
+  supportEmail: 'monkmediaoneteam@gmail.com',
+  supportPhone: '92748 39349',
 } as const;
 
 export function siteUrl() {
