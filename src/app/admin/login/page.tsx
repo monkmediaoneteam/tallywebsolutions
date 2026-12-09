@@ -20,7 +20,9 @@ export default async function AdminLogin({
   }
 
   return (
-    <div className="wrap grid min-h-[70vh] max-w-[420px] place-content-center py-20">
+    // Own full-screen frame: the shared .wrap is full-width and left-aligned, which pinned this form to the top-left corner.
+    <main className="grid min-h-[100svh] place-items-center bg-[var(--bg-2)] px-4 py-10 sm:py-16">
+      <div className="w-full max-w-[420px] rounded-[var(--radius-3)] border border-[var(--line)] bg-[var(--bg)] p-6 shadow-[var(--shadow-e3)] sm:p-10">
       <div className="mb-6">
         <img src="/assets/tallysync-logo.png" alt={STORE.name} style={{ height: 42, width: "auto", objectFit: "contain" }} />
       </div>
@@ -70,6 +72,7 @@ export default async function AdminLogin({
           </p>
         </form>
       )}
-    </div>
+      </div>
+    </main>
   );
 }

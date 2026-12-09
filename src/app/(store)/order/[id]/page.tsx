@@ -18,17 +18,17 @@ export default async function OrderPage({
 }) {
   const { id } = await params;
   let order = await getOrder(id);
+  // Confirm payment with Razorpay before the sign-in check: a customer returning from
+  // Razorpay may not be signed in on this device, and the order must still be settled
+  // (marked paid, download unlocked, email sent). Settling reveals nothing to the visitor.
+  if (order && order.status === "created") {
+    const settled = await settleFromRazorpay(order).catch(() => false);
+    if (settled) order = await getOrder(id);
+  }
   if (!order || !(await canAccessOrder(order))) {
     return <div className="wrap py-20"><h1 className="title title-lg">Verify your email to view this order.</h1>
       <p className="my-6">Receipts and downloads are available only to the purchaser.</p>
       <a className="btn btn-primary" href={`/login?next=${encodeURIComponent(`/order/${id}`)}`}>Sign in to your library</a></div>;
-  }
-
-  // No webhook secret yet, so the order page is the primary confirmation path:
-  // ask Razorpay directly, and re-read if that settled the order.
-  if (order && order.status === "created") {
-    const settled = await settleFromRazorpay(order).catch(() => false);
-    if (settled) order = await getOrder(id);
   }
 
   if (!order) {

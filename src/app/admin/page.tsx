@@ -5,7 +5,8 @@ import { isAdmin } from "@/lib/admin-auth";
 import AdminShell from "@/components/AdminShell";
 import Chart from "@/components/admin/Chart";
 import StatCard from "@/components/admin/StatCard";
-import { checkoutProblems, deploymentInfo } from "@/lib/razorpay";
+import { checkoutProblems, deploymentInfo, paymentWarnings } from "@/lib/razorpay";
+import { syncPendingPayments, emailLabel } from "@/lib/payment-sync";
 import { demoCount } from "@/lib/demo-store";
 import { getAdminContent } from "@/lib/content";
 import { mergeSections, sectionKeyOf } from "@/lib/banner-sections";
@@ -22,23 +23,28 @@ const istDay = (iso: string | number | Date) => new Date(new Date(iso).getTime()
 export default async function Admin({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {
   if (!(await isAdmin())) redirect("/admin/login");
   const { demo } = await searchParams;
+  // Confirm recent payments with Razorpay first, so the numbers below include them.
+  const sync = await syncPendingPayments().catch(() => null);
   const demoBooks = await demoCount().catch(() => 0);
 
   // One round of parallel queries instead of six in a row: each query to the database costs a network round trip.
   const [ordersRows, totalsRows, convRows, downloadRows, eventRows, healthRows, modules] = await Promise.all([
-    sql`select id, name, email, phone, total, status, created_at, items from orders order by created_at desc limit 100`,
-    sql`select coalesce(sum(total),0)::int as revenue, count(*)::int as units from orders where status in ('paid','fulfilled')`,
-    sql`select count(*)::int as started from orders`,
+    sql`select o.id, o.name, o.email, o.phone, o.total, o.status, o.created_at, o.paid_at, o.items, e.state as email_state, e.sent_at as email_sent_at from orders o left join email_delivery e on e.order_id = o.id where not o.is_dev order by o.created_at desc limit 100`,
+    sql`select coalesce(sum(total),0)::int as revenue, count(*)::int as units from orders where status in ('paid','fulfilled') and not is_dev`,
+    sql`select count(*)::int as started from orders where not is_dev`,
     sql`select book_slug, sum(count)::int as total_downloads, count(*)::int as active_orders from downloads group by book_slug order by total_downloads desc`,
     sql`select id, order_id, type, payload, created_at from events order by created_at desc limit 40`,
     sql`select
     (select count(*)::int from orders where status='paid') incomplete,
-    (select count(*)::int from email_delivery where state in ('pending','sending','manual')) email_pending,
+    (select count(*)::int from email_delivery where state in ('pending','sending')) email_pending,
+    (select count(*)::int from email_delivery where state = 'manual') email_failed,
+    (select count(*)::int from email_delivery where state = 'sent') email_sent,
+    (select count(*)::int from orders where status = 'created' and not is_dev and created_at > now() - interval '30 days') unconfirmed,
     (select count(*)::int from payment_attempts where state in ('creating','unknown')) reconciliation,
     (select count(*)::int from events where type='download.failed' and created_at>now()-interval '1 day') download_errors`,
     getAdminContent("modules").catch(() => []),
   ]);
-  const orders = ordersRows as { id: string; name: string | null; email: string; phone: string | null; total: number; status: string; created_at: string; items: { title: string }[] }[];
+  const orders = ordersRows as { id: string; name: string | null; email: string; phone: string | null; total: number; status: string; created_at: string; paid_at: string | null; items: { title: string }[]; email_state: string | null; email_sent_at: string | null }[];
   const [totals] = totalsRows as { revenue: number; units: number }[];
   const [conv] = convRows as { started: number }[];
   const downloadStats = downloadRows as { book_slug: string; total_downloads: number; active_orders: number }[];
@@ -47,13 +53,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const rate = conv.started ? Math.round((totals.units / conv.started) * 100) : 0;
   const allDownloads = downloadStats.reduce((a, d) => a + d.total_downloads, 0);
   const checkoutIssues = checkoutProblems();
+  const warnings = paymentWarnings();
   const deploy = deploymentInfo();
 
   // Last 14 IST days, from the latest 100 orders (the list this page already loads).
   const today = istDay(Date.now());
   const days = Array.from({ length: 14 }, (_, i) => istDay(Date.parse(`${today}T00:00:00Z`) - (13 - i) * 86400000 + 12 * 3600000));
   const paid = (o: { status: string }) => o.status === "paid" || o.status === "fulfilled";
-  const revenueByDay = days.map((d) => orders.filter((o) => paid(o) && istDay(o.created_at) === d).reduce((a, o) => a + o.total, 0));
+  const revenueByDay = days.map((d) => orders.filter((o) => paid(o) && istDay(o.paid_at || o.created_at) === d).reduce((a, o) => a + o.total, 0));
   const ordersByDay = days.map((d) => orders.filter((o) => istDay(o.created_at) === d).length);
 
   // Banners: live count per section, from the same rules the storefront uses.
@@ -82,6 +89,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
               <ul className="mt-2 grid gap-1 font-mono text-[13px]">{checkoutIssues.map((issue) => <li key={issue}>• {issue}</li>)}</ul>
               <p className="mt-3 text-xs text-ink-soft">&quot;Not set in this deployment&quot; means this site never received the variable: check it is ticked for Production, is in this Vercel project, and the name matches exactly. Then redeploy.</p>
             </>}
+            {warnings.map((w) => <p key={w} className="mt-2 text-sm" style={{ color: "#92400e" }}>⚠ {w}</p>)}
+            {sync && sync.checked > 0 && <p className="mt-2 text-xs text-ink-soft">Asked Razorpay about {sync.checked} unconfirmed {sync.checked === 1 ? "order" : "orders"} just now: {sync.settled} confirmed as paid{sync.failed ? `, ${sync.failed} could not be checked` : ""}.</p>}
             <p className="mt-2 text-xs text-ink-mute">Checked by: {deploy.environment ? `${deploy.environment} deployment` : "a local run"}{deploy.branch ? ` · branch ${deploy.branch}` : ""}{deploy.commit ? ` · commit ${deploy.commit}` : ""}</p>
           </div>
         </div>
@@ -137,10 +146,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <div className="am-card-head"><h2 id="health-title" className="am-card-title">Delivery health</h2><a href="/admin/platform/delivery" className="text-xs font-medium" style={{ color: "var(--brand)" }}>Review delivery recovery</a></div>
           <div className="am-card-body">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
-              {[["Incomplete paid orders", health.incomplete], ["Pending email", health.email_pending], ["Payment reconciliation", health.reconciliation], ["Download errors today", health.download_errors]].map(([label, n]) => (
+              {[["Unconfirmed orders (30 days)", health.unconfirmed], ["Paid, not delivered", health.incomplete], ["Emails queued", health.email_pending], ["Emails failed", health.email_failed], ["Payment reconciliation", health.reconciliation], ["Download errors today", health.download_errors]].map(([label, n]) => (
                 <div key={label as string}><dt className="text-xs text-ink-mute">{label}</dt><dd className="mt-0.5 flex items-center gap-2 text-lg font-semibold tabular-nums"><span className={`am-pill ${Number(n) ? "bad" : "good"}`}>{Number(n) ? "Needs attention" : "OK"}</span>{n}</dd></div>
               ))}
             </dl>
+            <p className="mt-3 text-xs text-ink-soft">{health.email_sent} download {health.email_sent === 1 ? "email" : "emails"} sent in total. &quot;Sent&quot; means our email provider (Resend) accepted it; check Resend&apos;s log for inbox delivery.</p>
           </div>
         </section>
 
@@ -174,7 +184,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <div className="am-table-wrap">
           <table>
             <caption className="sr-only">Recent orders</caption>
-            <thead><tr>{["Order", "Customer", "Contact", "Add-on", "Total", "Status", "When"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <thead><tr>{["Order", "Customer", "Contact", "Add-on", "Total", "Status", "Email", "When"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
               {orders.slice(0, 15).map((o) => (
                 <tr key={o.id}>
@@ -184,6 +194,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   <td className="max-w-[220px] truncate">{o.items?.[0]?.title ?? "—"}</td>
                   <td className="font-mono whitespace-nowrap tabular-nums">{rupees(o.total)}</td>
                   <td><span className={`am-pill ${paid(o) ? "good" : o.status === "payment_failed" ? "bad" : "neutral"}`}>{o.status.replace(/_/g, " ")}</span></td>
+                  <td>{o.email_state ? <span className={`am-pill ${emailLabel[o.email_state]?.tone ?? "neutral"}`} title={o.email_sent_at ? `Sent ${new Date(o.email_sent_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}` : undefined}>{emailLabel[o.email_state]?.text ?? o.email_state}</span> : <span className="text-ink-mute">{paid(o) ? "Not queued" : "—"}</span>}</td>
                   <td className="text-ink-soft whitespace-nowrap">{new Date(o.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                 </tr>
               ))}

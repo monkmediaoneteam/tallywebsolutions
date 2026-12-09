@@ -11,6 +11,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const order = await getOrder((await params).id);
   if (!order) notFound();
   const events = await sql`select type, created_at::text from events where order_id=${order.id} order by created_at desc limit 50` as { type: string; created_at: string }[];
+  const [mail] = await sql`select state, attempts, last_error, provider_id, sent_at::text, first_attempt_at::text, next_attempt_at::text from email_delivery where order_id=${order.id}` as { state: string; attempts: number; last_error: string | null; provider_id: string | null; sent_at: string | null; first_attempt_at: string | null; next_attempt_at: string | null }[];
+  const downloads = await sql`select book_slug, count from downloads where order_id=${order.id}` as { book_slug: string; count: number }[];
+  const when = (t: string | null) => t ? new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—";
   return <AdminShell active="orders" title={`Order ${order.id.slice(0, 10)}…`} subtitle={`${order.status.replace("_", " ")} · ${order.email}`}>
     <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Items (as purchased)</h2>
       <ul className="grid gap-2 text-sm">{order.items.map((i) => <li key={i.slug} className="flex justify-between gap-4"><span>{i.title}{i.edition ? ` · ${i.edition}` : ""}</span>
@@ -24,6 +27,17 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         ) : ` · Tax ${rupees(order.tax)}`}
         {" · "}<strong>Total {rupees(order.total)}</strong>
       </p></section>
+    <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Delivery</h2>
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div><dt className="text-ink-soft">Payment</dt><dd>{order.status === "created" ? "Not confirmed by Razorpay yet" : order.status.replace("_", " ")}{order.paid_at ? ` · ${when(order.paid_at)}` : ""}{order.razorpay_payment_id ? <span className="font-mono text-xs"> · {order.razorpay_payment_id}</span> : null}</dd></div>
+        <div><dt className="text-ink-soft">Download email</dt><dd>{!mail ? (order.status === "fulfilled" ? "Not queued (use Delivery recovery)" : "Sent after payment is confirmed")
+          : mail.state === "sent" ? <>Sent {when(mail.sent_at)}{mail.provider_id ? <span className="font-mono text-xs"> · Resend id {mail.provider_id}</span> : null}</>
+          : mail.state === "manual" ? <span style={{ color: "var(--danger)" }}>Failed after {mail.attempts} {mail.attempts === 1 ? "try" : "tries"}{mail.last_error ? `: ${mail.last_error}` : ""}. Resend it from Delivery recovery.</span>
+          : mail.state === "cancelled" ? "Cancelled (order refunded)"
+          : <>Queued · {mail.attempts} {mail.attempts === 1 ? "try" : "tries"} so far{mail.last_error ? ` · last error: ${mail.last_error}` : ""} · next try {when(mail.next_attempt_at)}</>}</dd></div>
+        <div className="sm:col-span-2"><dt className="text-ink-soft">Downloads used</dt><dd>{downloads.length ? downloads.map((d) => `${d.book_slug.replace(/-/g, " ")}: ${d.count}`).join(" · ") : "None yet"}</dd></div>
+      </dl>
+      <p className="mt-3 text-xs text-ink-soft">&quot;Sent&quot; means Resend accepted the email. Search the Resend id in Resend&apos;s Emails log to see whether it reached the inbox.</p></section>
     <section className="rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">History</h2>
       <ul className="grid gap-1 text-sm">{events.map((e, n) => <li key={n}>{new Date(e.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · {e.type}</li>)}</ul></section>
   </AdminShell>;

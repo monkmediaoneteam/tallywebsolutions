@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/admin-auth";
 import { listOrders, parseOrderFilter } from "@/lib/admin-orders";
 import { rupees } from "@/lib/money";
 import AdminShell from "@/components/AdminShell";
+import { syncPendingPayments, emailLabel } from "@/lib/payment-sync";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Orders", robots: { index: false, follow: false } };
@@ -11,6 +12,7 @@ const PAGE = 25;
 
 export default async function Orders({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!(await isAdmin())) redirect("/admin/login");
+  await syncPendingPayments().catch(() => null);
   const filter = parseOrderFilter(await searchParams);
   const { rows, total } = await listOrders(filter, PAGE);
   const pages = Math.max(1, Math.ceil(total / PAGE));
@@ -26,12 +28,13 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
       <button className="btn btn-primary" type="submit">Filter</button>
     </form>
     <div className="overflow-x-auto rounded-lg border border-line bg-white"><table className="w-full text-sm">
-      <thead><tr className="text-left text-ink-soft">{["Order", "Customer", "Items", "Total", "Status", "Date"].map((h) => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead>
+      <thead><tr className="text-left text-ink-soft">{["Order", "Customer", "Items", "Total", "Status", "Email", "Date"].map((h) => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead>
       <tbody>{rows.map((o) => <tr key={o.id} className="border-t border-line">
         <td className="p-3"><Link className="underline" href={`/admin/orders/${encodeURIComponent(o.id)}`}>{o.id.slice(0, 10)}…</Link></td>
         <td className="p-3">{o.name || "—"}<br /><span className="text-ink-soft">{o.email}</span></td>
         <td className="p-3">{o.items.map((i) => i.title).join(", ")}</td>
         <td className="p-3">{rupees(o.total)}</td><td className="p-3">{o.status.replace("_", " ")}</td>
+        <td className="p-3">{o.email_state ? <span className={`am-pill ${emailLabel[o.email_state]?.tone ?? "neutral"}`}>{emailLabel[o.email_state]?.text ?? o.email_state}</span> : <span className="text-ink-mute">—</span>}</td>
         <td className="p-3">{new Date(o.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td></tr>)}</tbody>
     </table>{!rows.length && <p className="p-6 text-sm">No orders match these filters.</p>}</div>
     <nav className="mt-4 flex gap-3 text-sm" aria-label="Pages">{filter.page > 1 && <Link href={href(filter.page - 1)}>Previous</Link>}

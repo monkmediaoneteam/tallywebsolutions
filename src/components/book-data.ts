@@ -1,6 +1,7 @@
 import type { Book } from "@/lib/db";
 import { isSaleable } from "@/lib/catalogue";
 import { currentPrice } from "@/lib/money";
+import { isBundle } from "@/lib/bundles";
 
 export type ReadingBook = Book;
 
@@ -13,6 +14,8 @@ export type PublicBook = Pick<ReadingBook,
   "price_inr" | "file_format" | "pages" | "year" | "subject" | "language" | "edition" | "author_slug" | "isbn"
 > & { highlights: string[]; saleable: boolean; saveable: boolean; category_slug: string | null; release_date: string | null;
   price: number; regular: number; onSale: boolean; saving: number; comingSoon: boolean;
+  /** A pack of add-ons sold as one product; counted apart from single add-ons in listings. */
+  bundle: boolean;
   /** Badges of live offers on this book, filled by the store loaders; [] when none. */
   offers: string[] };
 
@@ -29,5 +32,5 @@ export function publicBook(book: ReadingBook, now: Date = new Date()): PublicBoo
     highlights: Array.isArray(book.highlights) ? book.highlights : [],
     saleable: isSaleable(book), saveable: visibleBook(book),
     category_slug: book.category_slug ?? null, release_date: release,
-    ...currentPrice(book, now), comingSoon: !!release && release > now.toISOString().slice(0, 10), offers: [] };
+    ...currentPrice(book, now), comingSoon: !!release && release > now.toISOString().slice(0, 10), bundle: isBundle(book), offers: [] };
 }

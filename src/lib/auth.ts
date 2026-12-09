@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { env, requireEnv } from './env';
 import { localDatabase } from './local-db';
 import { STORE, siteUrl } from './store';
+import { accountEmailHtml } from './email';
 
 function createAuthentication() {
   const pool = process.env.PGLITE_DATABASE_DIR && process.env.NODE_ENV !== 'production' ? {
@@ -41,7 +42,9 @@ function createAuthentication() {
       autoSignInAfterVerification: true,
       sendVerificationEmail: ({ user, url }) => deliverAccountEmail(user.email,
         `Verify your ${STORE.name} account`,
-        `Confirm your email to finish creating your account: ${url}\nThis link expires in one hour. Ignore this email if you did not sign up.`),
+        accountEmailHtml("Confirm your email", "Confirm your email to finish creating your account.", url, "Confirm email",
+          "This link expires in one hour. Ignore this email if you did not sign up."),
+        `Confirm your email to finish creating your account: ${url}`),
     },
     user: {
       additionalFields: {
@@ -57,14 +60,15 @@ function createAuthentication() {
 
 // Outside production the email text is also printed to the server log, so sign-up works before
 // the sending domain is verified. Production requires delivery.
-export async function deliverAccountEmail(email: string, subject: string, text: string) {
+// `html` is what the customer sees; `devText` (with the raw link) only goes to the local server log.
+export async function deliverAccountEmail(email: string, subject: string, html: string, devText = "") {
   const local = process.env.NODE_ENV !== 'production';
-  if (local) console.info(`[auth] Development email to ${email}: ${subject}\n${text}`);
+  if (local) console.info(`[auth] Development email to ${email}: ${subject}\n${devText}`);
   try {
     const key = requireEnv('RESEND_API_KEY', 'Transactional email must be configured.');
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: requireEnv('MAIL_FROM', 'Configure a verified sender.'), to: email, subject, text }),
+      body: JSON.stringify({ from: requireEnv('MAIL_FROM', 'Configure a verified sender.'), to: email, subject, html }),
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error('Account email could not be delivered.');

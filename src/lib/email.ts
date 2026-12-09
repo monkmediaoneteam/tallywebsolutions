@@ -136,7 +136,7 @@ export function confirmationPayload(order: Order, siteUrl: string): EmailPayload
       ${btn(`${site.origin}/order/${encodeURIComponent(order.id)}`, "Download your files →")}
 
       <p style="margin:14px 0 30px;font-size:13px;color:${BRAND.soft};">
-        Or copy this link: <a href="${orderUrl}" style="color:${BRAND.brand};">${orderUrl}</a>
+        If the button does not open, sign in to ${escapeHtml(STORE.name)} with this email address and open your library.
       </p>
 
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
@@ -198,3 +198,13 @@ export function alertAdmin(subject: string, message: string, details?: unknown) 
   });
 }
 
+
+/** Account emails (sign-up verification): the link sits behind a button only, never printed as text. */
+export function accountEmailHtml(heading: string, message: string, link: string, label: string, note: string) {
+  return shell(`
+      <h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;font-weight:600;color:${BRAND.ink};">${escapeHtml(heading)}</h1>
+      <p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:${BRAND.soft};">${escapeHtml(message)}</p>
+      ${btn(link, label)}
+      <p style="margin:18px 0 0;font-size:13px;color:${BRAND.soft};">${escapeHtml(note)}</p>
+    `);
+}
