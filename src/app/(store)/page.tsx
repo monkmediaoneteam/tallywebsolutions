@@ -42,9 +42,9 @@ export default async function Home() {
       case "top": {
         const main = at("home-top-main"), side = at("home-top-side");
         // Banner sections are set in Admin > Banners > Sections. Empty top sections fall back to the store's own hero and product cards.
-        return (main.length > 0 || side.length > 0) && <div className={`wrap home-top${side.length ? "" : " home-top-full"}`}>
+        return <div className="wrap home-top">
           <div className="home-main"><SectionList list={main} eager fallback={<HeroCampaign banners={[]} covers={covers} />} /></div>
-          {side.length > 0 && <div className="home-side"><SectionList list={side} fallback={<HomeSide books={books} />} /></div>}
+          <div className="home-side"><SectionList list={side} fallback={<HomeSide books={books} />} /></div>
         </div>;
       }
       case "quick-links":
