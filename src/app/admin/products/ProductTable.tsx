@@ -21,6 +21,14 @@ export type ProductRow = {
 type Pending = { op: "show" | "hide" | "delete"; slugs: string[] };
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+function AdminThumb({ cover, format }: { cover: string | null; format: string }) {
+  const [broken, setBroken] = useState(false);
+  if (!cover || broken) {
+    return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-1 bg-bg-3 text-[10px] text-ink-soft" aria-hidden="true">{format}</span>;
+  }
+  return <img src={cover} alt="" onError={() => setBroken(true)} className="h-10 w-10 shrink-0 rounded-1 border border-line object-cover" />;
+}
+
 // The products list: select rows (or all on this page), then show, hide or delete them together.
 // Every action posts to the products API, which checks it again and reports what it did.
 export default function ProductTable({ rows, query = "" }: { rows: ProductRow[]; query?: string }) {
@@ -83,8 +91,7 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
               </td>
               <td className="p-3">
                 <div className="flex items-center gap-3">
-                  {r.cover ? <img src={r.cover} alt="" className="h-10 w-10 shrink-0 rounded-1 border border-line object-cover" />
-                    : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-1 bg-bg-3 text-[10px] text-ink-soft" aria-hidden="true">{r.format}</span>}
+                  <AdminThumb cover={r.cover} format={r.format} />
                   <div className="min-w-0">
                     <a href={edit} className="font-medium hover:underline">{r.title}</a>
                     <p className="truncate text-xs text-ink-soft">{r.slug}</p>
