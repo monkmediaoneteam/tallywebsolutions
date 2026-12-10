@@ -49,6 +49,7 @@ export default function ImageField({ name, label, value = "", hint, ratio = "16 
   const changed = url !== value;
   useEffect(() => { onChange?.(url); }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dims, setDims] = useState<{ width: number; height: number; url: string } | null>(null);
+  const [brokenUrl, setBrokenUrl] = useState("");
 
   async function post(body: object) {
     const response = await fetch("/api/admin/media", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -81,8 +82,8 @@ export default function ImageField({ name, label, value = "", hint, ratio = "16 
     <span>{label}</span>
     <input type="hidden" name={name} value={url} />
     <div className="relative overflow-hidden rounded-2 border border-line bg-bg-2" style={{ aspectRatio: ratio }}>
-      {url ? <img src={url} alt="" className="h-full w-full object-cover" onLoad={(e) => setDims({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight, url })} />
-        : <span className="grid h-full w-full place-items-center text-ink-soft"><span className="grid justify-items-center gap-1"><ImageUp size={22} aria-hidden="true" />No image yet</span></span>}
+      {url && brokenUrl !== url ? <img src={url} alt="" className="h-full w-full object-cover" onError={() => setBrokenUrl(url)} onLoad={(e) => { setBrokenUrl(""); setDims({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight, url }); }} />
+        : <span className="grid h-full w-full place-items-center text-ink-soft"><span className="grid justify-items-center gap-1"><ImageUp size={22} aria-hidden="true" />{url ? "Image unavailable" : "No image yet"}</span></span>}
       {url && <button type="button" onClick={() => { setUrl(""); setStatus("Image removed. Save to apply."); }} disabled={busy}
         className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-ink shadow" aria-label={`Remove ${label.toLowerCase()}`}><X size={16} aria-hidden="true" /></button>}
     </div>

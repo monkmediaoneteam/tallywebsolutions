@@ -13,6 +13,14 @@ for (let i = 0; i < demoRows.length; i++) {
   const row = demoRows[i];
   await db.query(`update books set cover = $1 where slug = $2`, [demoCover(row.title, row.authorship || 'TallySync', i), row.slug]);
 }
+const demoBanners = [
+  ['demo-banner-1', '/banners/gst-automation.svg'],
+  ['demo-banner-2', '/banners/whatsapp-tally.svg'],
+  ['demo-banner-3', '/banners/mega-sale-promo.svg'],
+];
+for (const [id, img] of demoBanners) {
+  await db.query(`update content_modules set image_url = $1 where id = $2 and image_url is null`, [img, id]);
+}
 await db.close();
 const adminToken = process.env.ADMIN_TOKEN || randomBytes(32).toString('hex');
 if (!/^[a-f0-9]{64}$/.test(adminToken)) throw new Error('ADMIN_TOKEN for the preview must be 64 lowercase hex characters.');

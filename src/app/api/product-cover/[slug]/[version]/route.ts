@@ -2,6 +2,7 @@ import { get } from "@vercel/blob";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
 import { COVER_WIDTHS } from "@/lib/cover-widths";
+import { matchCloudinaryUrl, optimizeCloudinaryUrl } from "@/lib/cloudinary-assets";
 
 export const runtime = "nodejs";
 
@@ -13,8 +14,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const w = new URL(req.url).searchParams.get("w");
   const width = w === null ? null : Number(w);
   if (width !== null && !COVER_WIDTHS.includes(width)) return new Response("Not found", { status: 404 });
-  const rows = await sql`select facts->>'_cover_blob' as pathname from books where slug=${slug} and cover in (${`/api/product-cover/${slug}/${version}`}, ${`/api/book-cover/${slug}/${version}`})` as { pathname: string | null }[];
-  const pathname = rows[0]?.pathname;
+  const rows = await sql`select title, facts->>'_cover_blob' as pathname from books where slug=${slug} and cover in (${`/api/product-cover/${slug}/${version}`}, ${`/api/book-cover/${slug}/${version}`})` as { title: string; pathname: string | null }[];
+  const row = rows[0];
+  if (row) {
+    const cloudinary = matchCloudinaryUrl(row.title) ?? matchCloudinaryUrl(slug);
+    if (cloudinary) {
+      return Response.redirect(optimizeCloudinaryUrl(cloudinary, width ?? undefined), 307);
+    }
+  }
+  const pathname = row?.pathname;
   if (!pathname || !process.env.BLOB_READ_WRITE_TOKEN) return new Response("Not found", { status: 404 });
   const result = await get(pathname, { access: "private" });
   if (!result || result.statusCode !== 200) return new Response("Not found", { status: 404 });

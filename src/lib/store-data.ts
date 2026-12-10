@@ -3,6 +3,7 @@ import { cartLines, loadOffers } from "./offer-data";
 import { offerBadges } from "./offers";
 import { sql, getBooks } from "./db";
 import { publicBook, visibleBook, type PublicBook } from "@/components/book-data";
+import { resolveProductCover } from "./cloudinary-assets";
 
 export type Category = { slug: string; name: string; parent_slug: string | null; image_url: string | null; colour: string | null; sort: number };
 
@@ -41,6 +42,9 @@ export async function categoryCovers(perCategory = 3): Promise<Record<string, { 
       and (not coalesce(third_party, false) or (release_approved and scan_status = 'clean' and rights_approved and commercial_approved and price_inr > 0 and file_url is not null))
   ) ranked where n <= ${perCategory}` as { category_slug: string; slug: string; title: string; cover: string }[];
   const out: Record<string, { slug: string; title: string; cover: string }[]> = {};
-  for (const r of rows) (out[r.category_slug] ??= []).push({ slug: r.slug, title: r.title, cover: r.cover });
+  for (const r of rows) {
+    const cover = resolveProductCover(r.cover, r.title, r.slug) ?? r.cover;
+    (out[r.category_slug] ??= []).push({ slug: r.slug, title: r.title, cover });
+  }
   return out;
 }
