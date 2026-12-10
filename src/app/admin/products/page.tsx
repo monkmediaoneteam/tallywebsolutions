@@ -7,6 +7,8 @@ import { PRODUCT_STATUSES, productStatus, type ProductStatus } from "@/lib/admin
 import { currentPrice } from "@/lib/money";
 import ProductTable, { type ProductRow } from "./ProductTable";
 import CreateProduct from "./CreateProduct";
+import CloudinarySync from "./CloudinarySync";
+import { resolveProductCover } from "@/lib/cloudinary-assets";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Products", robots: { index: false, follow: false } };
@@ -34,7 +36,7 @@ export default async function AdminProducts({
   const all = (rows as Book[]).map((b): ProductRow => {
     const price = currentPrice(b);
     return {
-      slug: b.slug, title: b.title, cover: b.cover, category: categoryName.get(b.category_slug ?? "") ?? null,
+      slug: b.slug, title: b.title, cover: resolveProductCover(b.cover, b.title, b.slug), category: categoryName.get(b.category_slug ?? "") ?? null,
       format: b.file_format ?? "PDF", price: b.price_inr, salePrice: price.onSale ? price.price : null,
       orders: orders.get(b.slug) ?? 0, status: productStatus(b), editable: !b.third_party,
     };
@@ -62,6 +64,7 @@ export default async function AdminProducts({
     <AdminShell active="books" title="Products" subtitle={`${all.length} products · ${counts["on-sale"]} on sale`} actions={create}>
       {notice && <p className="mb-4 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">{notice}</p>}
       {error && <p className="mb-4 rounded-2 border border-danger/30 bg-danger/10 px-4 py-3 text-[15px] text-danger" role="alert">{error}</p>}
+      <CloudinarySync />
 
       <div className="overflow-hidden rounded-xl border border-line bg-white">
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">

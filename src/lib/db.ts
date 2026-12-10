@@ -123,15 +123,25 @@ export type Order = {
   paid_at: string | null;
 };
 
+import { resolveProductCover } from "./cloudinary-assets";
+
+function withCloudinaryCovers(rows: Book[]): Book[] {
+  return rows.map((b) => {
+    const resolved = resolveProductCover(b.cover, b.title, b.slug);
+    return resolved === b.cover ? b : { ...b, cover: resolved };
+  });
+}
+
 export async function getBooks(): Promise<Book[]> {
-  return withBundles((await sql`
+  return withCloudinaryCovers(await withBundles((await sql`
     select * from books where active = true order by sort, title
-  `) as Book[]);
+  `) as Book[]));
 }
 
 export async function getBook(slug: string): Promise<Book | null> {
   const rows = (await sql`select * from books where slug = ${slug}`) as Book[];
-  return (await withBundles(rows))[0] ?? null;
+  const book = (await withBundles(rows))[0] ?? null;
+  return book ? withCloudinaryCovers([book])[0] : null;
 }
 
 // A bundle row is filled in from its collection each time it is read (see bundles.ts), so editing the collection or a product's price
