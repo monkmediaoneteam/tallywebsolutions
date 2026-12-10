@@ -33,10 +33,11 @@ export function Legal({
       <h1 className="title title-lg mb-3">{title}</h1>
       <hr className="gold-rule mb-10" />
       {children}
-      {(ENTITY.name || ENTITY.email || ENTITY.phone) && <address className="mt-12 border-t border-line pt-5 text-sm not-italic text-ink-soft">
+      {(ENTITY.name || ENTITY.address || ENTITY.email || ENTITY.phone) && <address className="mt-12 border-t border-line pt-5 text-sm not-italic text-ink-soft">
         {ENTITY.name && <div className="font-semibold text-ink">{ENTITY.name}</div>}
-        {ENTITY.phone && <div>Phone: {ENTITY.phone}</div>}
+        {ENTITY.phone && <div>{ENTITY.phone}</div>}
         {ENTITY.email && <div><a href={`mailto:${ENTITY.email}`}>{ENTITY.email}</a></div>}
+        {ENTITY.address && <div>{ENTITY.address}</div>}
       </address>}
     </div>
   );
