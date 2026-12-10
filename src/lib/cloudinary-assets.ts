@@ -2,7 +2,12 @@
 // used to replace Vercel Blob /api/product-cover URLs and keep bandwidth minimal.
 
 export const CLOUDINARY_URLS: readonly string[] = [
-  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905810/QR_Code_on_Invoice_for_Payment.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796910297/Tally_Security_Access_Control_Pack.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796910296/Smart_Automation_Productivity_Bundle.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796910294/Error-Proof_Compliance_Control_Pack.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796910294/Professional_Reports_Invoice_Printing_Toolkit.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796910293/Audit_Trail_Logs_Approval_Suite.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796910438/QR_Code_on_Invoice_for_Payment.webp",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905788/footer_uper.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905786/Extract_PAN_from_GSTIN.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905784/Envelope_Printing_Module.png",
@@ -29,7 +34,7 @@ export const CLOUDINARY_URLS: readonly string[] = [
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905356/Voucher_Type_Security.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905355/Voucher_Alteration_Log.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905355/Voucher_Alteration_Log.ltd.png",
-  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905355/Vendor_Approval_Module.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796910439/Vendor_Approval_Module.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905355/User_Configured_Backup.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905355/User_Activity_Tracking_and_Logging_System.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905354/Task_Reminder.png",
@@ -77,18 +82,19 @@ export function optimizeCloudinaryUrl(url: string, width?: number): string {
 }
 
 /** Normalizes a product title, slug, or Cloudinary filename into a comparable alphanumeric key. */
-export function normalizeAssetKey(input: string): string {
-  return input
+export function normalizeAssetKey(input: string, dropStopWords = false): string {
+  const spaced = input
     .trim()
     .replace(/\.[a-z0-9]{2,4}$/i, "")
     .replace(/\.ltd$/i, "")
-    .replace(/&/g, " and ")
+    .replace(/&/g, dropStopWords ? " " : " and ")
     .replace(/\bp[_\s/]+l\b/gi, " p l ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, "");
+    .trim();
+  const cleaned = dropStopWords ? spaced.replace(/\band\b/g, " ") : spaced;
+  return cleaned.replace(/\s+/g, "");
 }
 
 function filenameFromUrl(url: string): string {
@@ -102,11 +108,15 @@ export function buildCloudinaryLookup(urls: readonly string[] = CLOUDINARY_URLS)
   for (const raw of urls) {
     const url = raw.trim();
     if (!CLOUDINARY_UPLOAD_RE.test(url)) continue;
-    const key = normalizeAssetKey(filenameFromUrl(url));
-    if (!key) continue;
-    // Prefer non-.ltd duplicate if already registered
-    if (!map.has(key) || !/\.ltd\./i.test(url)) {
-      map.set(key, optimizeCloudinaryUrl(url));
+    const filename = filenameFromUrl(url);
+    const key = normalizeAssetKey(filename);
+    const looseKey = normalizeAssetKey(filename, true);
+    const optimized = optimizeCloudinaryUrl(url);
+    if (key && (!map.has(key) || !/\.ltd\./i.test(url))) {
+      map.set(key, optimized);
+    }
+    if (looseKey && !map.has(looseKey)) {
+      map.set(looseKey, optimized);
     }
   }
   return map;
@@ -128,10 +138,12 @@ export function matchCloudinaryUrl(titleOrSlug: string, lookup: Map<string, stri
   const key = normalizeAssetKey(raw);
   const direct = lookup.get(key);
   if (direct) return direct;
-  const alias = ALIAS_KEYS[key];
+  const looseKey = normalizeAssetKey(raw, true);
+  if (looseKey && lookup.has(looseKey)) return lookup.get(looseKey) ?? null;
+  const alias = ALIAS_KEYS[key] ?? ALIAS_KEYS[looseKey];
   if (alias && lookup.has(alias)) return lookup.get(alias) ?? null;
   // Also try stripping trailing numeric suffix on slugs like "-2"
-  const stripped = normalizeAssetKey(raw.replace(/-\d+$/, ""));
+  const stripped = normalizeAssetKey(raw.replace(/-\d+$/, ""), true);
   if (stripped && lookup.has(stripped)) return lookup.get(stripped) ?? null;
   return null;
 }

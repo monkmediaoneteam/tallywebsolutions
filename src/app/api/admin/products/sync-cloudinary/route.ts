@@ -85,7 +85,27 @@ export async function POST(req: Request) {
     // content_modules may not exist in minimal setups
   }
 
+  // Also sync any matching bundle collections (content_collections)
+  try {
+    const collections = (await sql`select slug, title, image_url from content_collections`) as {
+      slug: string;
+      title: string;
+      image_url: string | null;
+    }[];
+    for (const col of collections) {
+      const matched = matchCloudinaryUrl(col.title, lookup) ?? matchCloudinaryUrl(col.slug, lookup);
+      if (!matched) continue;
+      if (overwriteExisting || isLegacyBlobCover(col.image_url)) {
+        await sql`update content_collections set image_url = ${matched} where slug = ${col.slug}`;
+        updatedModules++;
+      }
+    }
+  } catch {
+    // content_collections may not exist in minimal setups
+  }
+
   revalidatePath("/");
+  revalidatePath("/bundles");
   revalidatePath("/admin/products");
   revalidatePath("/admin/banners");
 
