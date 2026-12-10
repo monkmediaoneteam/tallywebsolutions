@@ -35,7 +35,7 @@ export const STORE = {
    * the storefront itself is unbranded.
    */
   legalEntity: 'TallySync',
-  legalAddress: '',
+  legalAddress: 'Ahmedabad, Gujarat, India',
   supportEmail: 'monkmediaoneteam@gmail.com',
   supportPhone: '92748 39349',
 } as const;

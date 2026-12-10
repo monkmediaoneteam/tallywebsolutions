@@ -17,8 +17,10 @@
 .footer-top { display: grid; grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr)); gap: 36px; padding-block: 44px 36px; }
 .footer-brand { padding-right: 24px; border-right: 1px solid var(--line); }
 .footer-about { margin: 16px 0 0; max-width: 36ch; color: var(--ink-soft); font-size: 15px; line-height: 1.65; }
-.footer-address { display: inline-flex; align-items: center; gap: 7px; margin: 12px 0 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.footer-contact { display: grid; gap: 8px; margin-top: 14px; }
+.footer-address { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 500; color: var(--ink); }
 .footer-address svg { color: var(--brand); flex-shrink: 0; }
+.footer-address a:hover { color: var(--brand); }
 .site-footer h2 { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; font: 700 12.5px/1.4 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 .footer-col-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #e8f5ec; color: var(--brand-deep); border: 1px solid #cde9d6; transition: background .25s, color .25s; }
 .footer-col:hover .footer-col-icon { background: var(--brand); color: #fff; border-color: var(--brand); }

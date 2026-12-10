@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Headphones, HelpCircle, Infinity as Lifetime, MapPin, ShieldCheck, ShoppingBag, Tag, UserRound, Zap } from "lucide-react";
+import { FileText, Headphones, HelpCircle, Infinity as Lifetime, Mail, MapPin, Phone, ShieldCheck, ShoppingBag, Tag, UserRound, Zap } from "lucide-react";
 import { STORE } from "@/lib/store";
 
 const TRUST: [typeof Zap, string, string][] = [[Zap, "Instant download", "Right after payment"], [ShieldCheck, "Secure checkout", "Razorpay protected"], [Lifetime, "Lifetime validity", "Re-download any time"], [Headphones, "Real support", "We reply within a day"]];
@@ -20,7 +20,11 @@ export default function SiteFooter({ name, categories }: { name: string; categor
         <div className="footer-brand">
           <Link href="/" className="logo footer-logo"><span className="logo-word"><img src="/assets/tallysync-logo.png" alt={brand} style={{ height: 38, width: "auto", objectFit: "contain" }} /></span>{by && <span className="eyebrow">By {by}</span>}</Link>
           <p className="footer-about">{STORE.footerAbout}</p>
-          <p className="footer-address"><MapPin size={15} aria-hidden="true" /><span>Ahmedabad, India</span></p>
+          <div className="footer-contact">
+            {STORE.supportPhone && <p className="footer-address"><Phone size={14} aria-hidden="true" /><span>{STORE.supportPhone}</span></p>}
+            {STORE.supportEmail && <p className="footer-address"><Mail size={14} aria-hidden="true" /><a href={`mailto:${STORE.supportEmail}`}>{STORE.supportEmail}</a></p>}
+            {STORE.legalAddress && <p className="footer-address"><MapPin size={14} aria-hidden="true" /><span>{STORE.legalAddress}</span></p>}
+          </div>
         </div>
         {cols.map(([title, Icon, links]) => <div key={title} className="footer-col">
           <h2><span className="footer-col-icon" aria-hidden="true"><Icon size={16} strokeWidth={1.85} /></span><span>{title}</span></h2>
