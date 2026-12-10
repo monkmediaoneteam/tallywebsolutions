@@ -2,11 +2,17 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createIsolatedDatabase } from './isolated-db.mjs';
 import { seedAnalyticsDemo } from './analytics-fixtures.mjs';
+import { demoCover } from '../src/lib/demo-catalogue.mjs';
 
 const port = Number(process.argv[2] || 3100);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid preview port.');
 const { db, directory } = await createIsolatedDatabase({ seed: true });
 await seedAnalyticsDemo(db);
+const demoRows = (await db.query(`select slug, title, authorship from books where cover is null order by sort`)).rows;
+for (let i = 0; i < demoRows.length; i++) {
+  const row = demoRows[i];
+  await db.query(`update books set cover = $1 where slug = $2`, [demoCover(row.title, row.authorship || 'TallySync', i), row.slug]);
+}
 await db.close();
 const adminToken = process.env.ADMIN_TOKEN || randomBytes(32).toString('hex');
 if (!/^[a-f0-9]{64}$/.test(adminToken)) throw new Error('ADMIN_TOKEN for the preview must be 64 lowercase hex characters.');
