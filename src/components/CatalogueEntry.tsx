@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { PublicBook } from "./book-data";
+import { isPinnedComingSoon, type PublicBook } from "./book-data";
 import AddToCart from "./AddToCart";
 import BuyNow from "./BuyNow";
 import Price from "./Price";
@@ -20,9 +20,9 @@ export default function CatalogueEntry({ book, index, enabled, morph = true }: {
       {book.authorship && !isStoreOwned(book.authorship) && <p className="card-author">{book.authorship}</p>}
       {chips.length > 0 && <ul className="entry-chips">{chips.map((c) => <li key={c} className="chip">{c}</li>)}</ul>}
       <Link className="link-line" href={href}>View details <span aria-hidden="true">→</span></Link>
-      <div className="entry-buy"><Price book={book} size="page" />
-        <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} comingSoon={book.comingSoon} variant="page" />
-        <BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable && !book.comingSoon} /></div>
+      <div className="entry-buy"><Price book={{ ...book, comingSoon: isPinnedComingSoon(book.title, book.slug) }} size="page" />
+        <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} comingSoon={isPinnedComingSoon(book.title, book.slug)} variant="page" />
+        <BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable && !isPinnedComingSoon(book.title, book.slug)} /></div>
     </div>
   </article>;
 }

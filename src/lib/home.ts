@@ -1,4 +1,4 @@
-import { isPinnedComingSoon, type PublicBook } from "@/components/book-data";
+import { COMING_SOON_SHOWCASE, isPinnedComingSoon, type PublicBook } from "@/components/book-data";
 import type { ContentModule } from "./content";
 import type { Category } from "./store-data";
 import { contentUrl, publicModules } from "@/components/content-data";
@@ -44,7 +44,7 @@ export function buildHome({ books, categories, modules, bestsellers, authors, no
       books: size === "large" && category ? books.filter((b) => b.category_slug === category && b.saleable).slice(0, 2) : [] };
   });
   const bySlug = new Map(books.map((b) => [b.slug, b]));
-  const released = books.filter((b) => !b.comingSoon);
+  const released = books.filter((b) => !isPinnedComingSoon(b.title, b.slug));
   const rails: { key: RailKey; title: string; tagline: string; href: string; books: PublicBook[] }[] = [
     { key: "bestsellers" as const, title: "Bestsellers", tagline: "Most bought this season", href: "/search?sort=popular",
       books: bestsellers.flatMap((slug) => bySlug.get(slug) ?? []).slice(0, 12) },
@@ -53,7 +53,10 @@ export function buildHome({ books, categories, modules, bestsellers, authors, no
     { key: "offers" as const, title: "On offer", tagline: "Lower prices, for a while", href: "/search?offer=1",
       books: books.filter((b) => b.onSale && b.saleable).sort((a, b) => b.saving - a.saving).slice(0, 12) },
     { key: "soon" as const, title: "Coming soon", tagline: "Upcoming TallyPrime add-ons — wishlist now for early launch access", href: "/search?sort=soon",
-      books: books.filter((b) => isPinnedComingSoon(b.title, b.slug)).slice(0, 3) },
+      books: COMING_SOON_SHOWCASE.map((fallback) => {
+        const key = fallback.slug.replace(/-/g, "");
+        return books.find((b) => isPinnedComingSoon(b.title, b.slug) && (b.slug === fallback.slug || b.title.toLowerCase().replace(/[^a-z0-9]+/g, "") === key)) ?? fallback;
+      }) },
   ].filter((rail) => rail.books.length > 0);
   const inCategory = (slug: string) => books.filter((b) => b.category_slug === slug);
   const genreModule = live.find((m) => m.type === "genre-switcher");
