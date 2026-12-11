@@ -99,7 +99,7 @@ export const SECTION_TYPES: SectionType[] = [
       f("Content", "label", "text", "Label", "", { maxLength: 40 }), f("Content", "href", "url", "Link", "/search", { maxLength: 300 }),
       f("Content", "icon", "select", "Icon", "library", { options: ICONS })],
     defaults: [{ label: "Bestsellers", href: "/search?sort=popular", icon: "flame" }, { label: "New arrivals", href: "/search?sort=new", icon: "sparkles" },
-      { label: "Offers", href: "/search?offer=1", icon: "badge-percent" }, { label: "Under ₹199", href: "/search?price=0-199", icon: "rupee" },
+      { label: "Offers", href: "/search?offer=1", icon: "badge-percent" }, { label: "Under ₹499", href: "/search?price=0-499", icon: "rupee" },
       { label: "TDL files", href: "/search?format=TDL", icon: "file-text" }, { label: "All add-ons", href: "/search", icon: "library" }] },
     summary: (_s, blocks) => `${blocks.length} shortcut${blocks.length === 1 ? "" : "s"}: ${blocks.slice(0, 3).map((b) => b.settings.label).join(", ")}${blocks.length > 3 ? "…" : ""}`,
   },

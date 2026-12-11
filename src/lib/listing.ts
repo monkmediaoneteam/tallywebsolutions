@@ -2,12 +2,13 @@ import { normaliseFileType } from "@/lib/file-types";
 import type { PublicBook } from "@/components/book-data";
 
 export type ListingParams = { q: string; category: string; author: string; language: string; format: string;
-  price: "" | "0-199" | "200-499" | "500-999" | "1000+"; offer: boolean; sort: "" | "new" | "popular" | "soon" | "price-asc" | "price-desc" | "title"; page: number };
+  price: "" | "0-199" | "0-499" | "200-499" | "500-999" | "1000+"; offer: boolean; sort: "" | "new" | "popular" | "soon" | "price-asc" | "price-desc" | "title"; page: number };
 export type Facet = { key: "category" | "author" | "language" | "format" | "price" | "offer"; title: string; options: { value: string; label: string; count: number; active: boolean }[] };
 type Query = Record<string, string | string[] | undefined>;
 const one = (v: Query[string]) => (Array.isArray(v) ? v[0] : v) ?? "";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const BANDS = { "0-199": [0, 20000], "200-499": [20000, 50000], "500-999": [50000, 100000], "1000+": [100000, Infinity] } as const;
+const BANDS = { "0-199": [0, 20000], "0-499": [0, 50000], "200-499": [20000, 50000], "500-999": [50000, 100000], "1000+": [100000, Infinity] } as const;
+const FACET_BANDS: (keyof typeof BANDS)[] = ["0-199", "200-499", "500-999", "1000+"];
 const SORTS = ["", "new", "popular", "soon", "price-asc", "price-desc", "title"] as const;
 const KEYS = ["q", "category", "author", "language", "format", "price", "offer", "sort", "page"] as const;
 
@@ -56,7 +57,7 @@ export function facets(books: PublicBook[], p: ListingParams, categories: { slug
     return [...map].sort((a, b) => a[1].label.localeCompare(b[1].label)).map(([v, x]) => ({ value: v, label: x.label, count: x.count, active: v === active }));
   };
   const name = new Map(categories.map((c) => [c.slug, c.name]));
-  const priceOptions = (Object.keys(BANDS) as (keyof typeof BANDS)[]).map((band) => ({ value: band,
+  const priceOptions = FACET_BANDS.map((band) => ({ value: band,
     label: band === "1000+" ? "₹1,000 and above" : `₹${band.replace("-", " to ₹")}`,
     count: matching(books, p, o, "price").filter((b) => b.price >= BANDS[band][0] && b.price < BANDS[band][1]).length, active: p.price === band })).filter((x) => x.count);
   const offers = matching(books, p, o, "offer").filter((b) => b.onSale || (b.offers?.length ?? 0) > 0).length;
