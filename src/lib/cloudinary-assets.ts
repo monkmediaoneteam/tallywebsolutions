@@ -31,6 +31,7 @@ export const CLOUDINARY_URLS: readonly string[] = [
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905761/Auto_Email_Facility_Module.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905761/alll_product_under.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905760/Advanced_Address_Book.png",
+  "https://res.cloudinary.com/fygg6vaj/image/upload/v1796965772/Voucher_Approval_Module.webp",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905356/Voucher_Type_Security.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905355/Voucher_Alteration_Log.png",
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905355/Voucher_Alteration_Log.ltd.png",

@@ -48,7 +48,16 @@ export default async function Home() {
         </div>;
       }
       case "quick-links":
-        return <ShopStrip links={blocks.map((b) => ({ label: str(b.settings.label), href: str(b.settings.href), icon: str(b.settings.icon) })).filter((l) => l.label)} />;
+        return <ShopStrip links={blocks.map((b) => {
+          const rawLabel = str(b.settings.label);
+          const rawHref = str(b.settings.href);
+          const isOld199 = rawLabel === "Under ₹199" || rawHref === "/search?price=0-199";
+          return {
+            label: isOld199 ? "Under ₹499" : rawLabel,
+            href: isOld199 ? "/search?price=0-499" : rawHref,
+            icon: str(b.settings.icon),
+          };
+        }).filter((l) => l.label)} />;
       case "categories":
         return <CategoryTiles tiles={home.categoryTiles.slice(0, num(o.limit, 12)).map(({ slug, name, count, image, covers: c }) => ({ slug, name, count, image, covers: c }))}
           heading={str(o.heading)} subheading={str(o.subheading)} linkLabel={str(o.link_label)} tileWidth={num(o.tile_width, 200)} />;
