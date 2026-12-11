@@ -19,7 +19,8 @@ a.banner-item:hover img { transform: none; }
 
 /* Homepage top: main area beside an optional column. The column's images share the main area's height.
    An empty section shows the store's own hero / product cards instead (they keep their usual look). */
-.home-top-full { grid-template-columns: minmax(0, 1fr); }
+.home-top-full, .home-top:has(> .home-side:empty) { grid-template-columns: minmax(0, 1fr); }
+.home-top > .home-side:empty { display: none; }
 .home-main { display: grid; gap: 18px; min-width: 0; }
 .home-side { grid-template-rows: none; grid-auto-rows: 1fr; }
 .home-side .home-side { display: contents; }
