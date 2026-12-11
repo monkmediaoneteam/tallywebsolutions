@@ -30,9 +30,7 @@ export default async function Home() {
   const home = buildHome({ books, categories, modules: content.modules, bestsellers, authors, now });
   const layout = resolveLayout(saved.home_layout);
   const enabled = flag("COMMERCE_ENABLED");
-  const covers = [...(home.rails.find((r) => r.key === "bestsellers")?.books ?? []), ...books]
-    .filter((b, i, all) => b.cover && all.findIndex((x) => x.slug === b.slug) === i).slice(0, 3)
-    .map(({ slug, title, cover }) => ({ slug, title, cover }));
+  const covers: { slug: string; title: string; cover: string | null }[] = [];
   const at = (position: Position) => sectionsAt(home.sections, position);
   const usedSlots = new Set<string>();
 

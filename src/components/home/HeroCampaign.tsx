@@ -5,7 +5,6 @@ import { ChevronLeft, ChevronRight, CircleCheck, Pause, Play } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import type { Banner } from "@/lib/home";
-import ProductTile from "../ProductTile";
 
 type HeroCover = { slug: string; title: string; cover: string | null };
 
@@ -46,7 +45,7 @@ export default function HeroCampaign({ banners, covers }: { banners: Banner[]; c
     return () => { removeEventListener("pointermove", pointer); removeEventListener("scroll", scroll); };
   }, [reduced]);
   const go = (step: number) => setIndex((i) => (i + step + slides.length) % slides.length);
-  const shown = covers.filter((c) => c.cover).slice(0, 3);
+  void covers;
   return <section ref={root} className="hero-campaign" aria-roledescription={many ? "carousel" : undefined} aria-label="Featured"
     onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
     {slides.map((s, i) => {
@@ -66,9 +65,6 @@ export default function HeroCampaign({ banners, covers }: { banners: Banner[]; c
             </div>
             <ul className="ticks">{TICKS.map(([strong, rest]) => <li key={strong}><CircleCheck size={16} aria-hidden="true" /><span><strong>{strong}</strong> {rest}</span></li>)}</ul>
           </div>
-          {i === index && !s.image && shown.length > 0 && <div className="hero-stage" aria-hidden="true">{shown.map((c, k) =>
-            <Link key={c.slug} href={`/products/${encodeURIComponent(c.slug)}`} tabIndex={-1} className={`hero-cover c${k}`}>
-              <ProductTile src={c.cover} title={c.title} sizes="(max-width: 900px) 44vw, 300px" priority={k === 0} /></Link>)}</div>}
         </div>
       </div>;
     })}

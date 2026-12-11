@@ -1,4 +1,5 @@
 import { FILE_TYPES, type FileType } from "@/lib/file-types";
+import { isCloudinaryFileUrl } from "@/lib/cloudinary-assets";
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -26,6 +27,7 @@ export const isPrivateBlobUrl = (value: string) => {
 export async function fileCheck(root: string, fileUrl: string | null, recordedSha: string | null = null): Promise<{ ok: boolean; reason: string | null }> {
   if (!fileUrl) return { ok: false, reason: "No file attached yet. Upload the product file before putting it on sale." };
   if (isPrivateBlobUrl(fileUrl)) return /^[a-f0-9]{64}$/.test(recordedSha ?? "") ? { ok: true, reason: null } : { ok: false, reason: "The uploaded file has no checksum. Upload it again." };
+  if (isCloudinaryFileUrl(fileUrl)) return { ok: true, reason: null };
   if (!fileUrl.startsWith("private:")) return { ok: false, reason: "The file is stored somewhere admin cannot check. Upload the product file here instead." };
   const file = fileUrl.slice(8);
   try {
@@ -51,6 +53,17 @@ export async function putOnSale(sql: Sql, { slug, root }: { slug: string; root: 
     if (!/^[a-f0-9]{64}$/.test(book.file_sha256 ?? "")) throw new SaleError("The uploaded file has no checksum. Upload it again.", 409);
     sha = book.file_sha256!;
     file = new URL(book.file_url).pathname.slice(1);
+  } else if (isCloudinaryFileUrl(book.file_url)) {
+    file = new URL(book.file_url).pathname.slice(1);
+    if (/^[a-f0-9]{64}$/.test(book.file_sha256 ?? "")) {
+      sha = book.file_sha256!;
+    } else {
+      const res = await fetch(book.file_url, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new SaleError("Could not fetch the Cloudinary file to verify checksum.", 502);
+      const bytes = Buffer.from(await res.arrayBuffer());
+      if (!bytes.length) throw new SaleError("The Cloudinary file is empty.", 409);
+      sha = sha256(bytes);
+    }
   } else {
     if (!book.file_url.startsWith("private:")) throw new SaleError("Upload the product file here before putting it on sale.", 409);
     file = book.file_url.slice(8);

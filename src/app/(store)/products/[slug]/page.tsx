@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/store";
 import { seoMetadata, SeoHead } from "@/lib/seo-meta";
 import { productDefaults, productPath } from "@/lib/seo-pages";
 import { getCategories } from "@/lib/store-data";
-import { publicBook, visibleBook } from "@/components/book-data";
+import { isPinnedComingSoon, publicBook, visibleBook } from "@/components/book-data";
 import AddToCart from "@/components/AddToCart";
 import BookCard from "@/components/BookCard";
 import Carousel from "@/components/Carousel";
@@ -93,11 +93,11 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             {inside.length > 0 ? <li><span className="chip">Bundle · {inside.length} TDLs</span></li> : book.file_format && <li><span className="chip">{book.file_format}</span></li>}
           </ul>
           <div className="buy-panel surface surface-lit">
-            <Price book={view} size="page" />
-            {view.saleable && view.price > 0 && <GstPriceNote price={view.price} />}
+            <Price book={{ ...view, comingSoon: isPinnedComingSoon(book.title, book.slug) }} size="page" />
+            {view.saleable && view.price > 0 && !isPinnedComingSoon(book.title, book.slug) && <GstPriceNote price={view.price} />}
             {view.offers.length > 0 && <ul className="offer-chips" aria-label="Offers">{view.offers.map((o) => <li key={o}><TicketPercent size={15} aria-hidden="true" />{o}</li>)}</ul>}
-            <div className="buy-row"><BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} />
-              <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} saveable={view.saveable} variant="page" /></div>
+            <div className="buy-row"><BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable && !isPinnedComingSoon(book.title, book.slug)} />
+              <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} saveable={view.saveable} comingSoon={isPinnedComingSoon(book.title, book.slug)} variant="page" /></div>
             {!enabled && <p className="notice">Ordering opens soon. Save it for later.</p>}
             <ul className="ticks">{[[Download, inside.length ? "One ZIP with every TDL" : "Instant download"], [Lock, "Secure payment"], [BadgeCheck, "Licensed to you"], [Lifetime, "Lifetime validity"]].map(([Icon, label]) =>
               <li key={label as string}><Icon size={16} aria-hidden="true" /><span>{label as string}</span></li>)}</ul>

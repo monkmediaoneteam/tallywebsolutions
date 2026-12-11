@@ -8,7 +8,7 @@ import Cover from "./Cover";
 import GstPriceNote from "./GstPriceNote";
 import Price from "./Price";
 import WishlistButton from "./WishlistButton";
-import type { PublicBook } from "./book-data";
+import { isPinnedComingSoon, type PublicBook } from "./book-data";
 import { isStoreOwned } from "@/lib/store";
 
 export default function QuickView({ book, enabled }: { book: PublicBook; enabled: boolean }) {
@@ -23,8 +23,8 @@ export default function QuickView({ book, enabled }: { book: PublicBook; enabled
       <button type="button" className="round-btn qv-close" onClick={() => dialog.current?.close()} aria-label="Close quick view"><X size={18} aria-hidden="true" /></button>
       <div className="qv-grid"><div className="qv-cover"><Cover src={book.cover} title={book.title} sizes="260px" /></div>
         <div className="qv-info"><h2 id={`qv-${book.slug}`}>{book.title}</h2>{book.authorship && !isStoreOwned(book.authorship) && <p className="card-author">{book.authorship}</p>}
-          <Price book={book} size="page" />{book.saleable && book.price > 0 && <GstPriceNote price={book.price} />}{blurb && <p className="qv-blurb">{blurb}</p>}
-          <div className="qv-actions"><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} />
+          <Price book={{ ...book, comingSoon: isPinnedComingSoon(book.title, book.slug) }} size="page" />{book.saleable && book.price > 0 && !isPinnedComingSoon(book.title, book.slug) && <GstPriceNote price={book.price} />}{blurb && <p className="qv-blurb">{blurb}</p>}
+          <div className="qv-actions"><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} comingSoon={isPinnedComingSoon(book.title, book.slug)} />
             <WishlistButton slug={book.slug} title={book.title} variant="page" /></div>
           <Link className="text-link" href={`/products/${encodeURIComponent(book.slug)}`}>View full details</Link></div></div>
     </dialog>

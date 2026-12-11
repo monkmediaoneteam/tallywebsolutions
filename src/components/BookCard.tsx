@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { PublicBook } from "./book-data";
+import { isPinnedComingSoon, type PublicBook } from "./book-data";
 import AddToCart from "./AddToCart";
 import GstPriceNote from "./GstPriceNote";
 import Price from "./Price";
@@ -14,6 +14,7 @@ const href = (book: PublicBook) => `/products/${encodeURIComponent(book.slug)}`;
 export default function BookCard({ book, enabled, morph = true }: { book: PublicBook; index?: number; enabled: boolean; morph?: boolean }) {
   const cover = <ProductTile src={book.cover} title={book.title} sizes="(max-width: 640px) 46vw, 260px" />;
   const off = book.onSale && book.regular > 0 ? Math.round((book.saving / book.regular) * 100) : 0;
+  const soon = isPinnedComingSoon(book.title, book.slug);
   return <article className="book-card surface surface-hover surface-lit" data-book-card>
     <div className="card-plate plate">
       <Link href={href(book)} className="card-cover" aria-label={`View ${book.title}`} tabIndex={-1}>{morph ? <Morph name={morphName(book.slug)}>{cover}</Morph> : cover}</Link>
@@ -25,7 +26,7 @@ export default function BookCard({ book, enabled, morph = true }: { book: Public
       <p className="eyebrow card-meta">{book.file_format || "Digital download"}</p>
       <h3 className="card-title"><Link href={href(book)}>{book.title}</Link></h3>
       {book.authorship && !isStoreOwned(book.authorship) && <p className="card-author">{book.authorship}</p>}
-      <div className="card-foot"><div><Price book={{ ...book, comingSoon: false }} />{book.saleable && book.price > 0 && <GstPriceNote price={book.price} />}</div><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} /></div>
+      <div className="card-foot"><div><Price book={{ ...book, comingSoon: soon }} />{!soon && book.saleable && book.price > 0 && <GstPriceNote price={book.price} />}</div><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} comingSoon={soon} /></div>
     </div>
   </article>;
 }
