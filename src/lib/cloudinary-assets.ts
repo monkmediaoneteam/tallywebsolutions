@@ -64,6 +64,15 @@ export const CLOUDINARY_URLS: readonly string[] = [
 ];
 
 const CLOUDINARY_UPLOAD_RE = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/;
+const CLOUDINARY_RAW_RE = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/raw\/upload\/)(.*)$/;
+
+export const CLOUDINARY_FILE_URLS: readonly string[] = [
+  "https://res.cloudinary.com/fygg6vaj/raw/upload/v1796975351/Auto_Email_Facility_Module.tdl",
+];
+
+export function isCloudinaryFileUrl(value: string | null | undefined): boolean {
+  return typeof value === "string" && CLOUDINARY_RAW_RE.test(value.trim());
+}
 
 /** Injects `f_auto,q_auto` (and optional `w_<width>,c_limit`) into Cloudinary image URLs without duplicating transforms. */
 export function optimizeCloudinaryUrl(url: string, width?: number): string {
@@ -123,7 +132,23 @@ export function buildCloudinaryLookup(urls: readonly string[] = CLOUDINARY_URLS)
   return map;
 }
 
+/** Builds a lookup map from normalized key -> Cloudinary raw file URL (.tdl, .zip, .pdf). */
+export function buildCloudinaryFileLookup(urls: readonly string[] = CLOUDINARY_FILE_URLS): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const raw of urls) {
+    const url = raw.trim();
+    if (!CLOUDINARY_RAW_RE.test(url)) continue;
+    const filename = filenameFromUrl(url);
+    const key = normalizeAssetKey(filename);
+    const looseKey = normalizeAssetKey(filename, true);
+    if (key && !map.has(key)) map.set(key, url);
+    if (looseKey && !map.has(looseKey)) map.set(looseKey, url);
+  }
+  return map;
+}
+
 const DEFAULT_LOOKUP = buildCloudinaryLookup();
+const DEFAULT_FILE_LOOKUP = buildCloudinaryFileLookup();
 
 const ALIAS_KEYS: Record<string, string> = {
   "detailedprofitandlossandbalancesheet": "detailedplandbalancesheet",
@@ -147,6 +172,10 @@ export function matchCloudinaryUrl(titleOrSlug: string, lookup: Map<string, stri
   const stripped = normalizeAssetKey(raw.replace(/-\d+$/, ""), true);
   if (stripped && lookup.has(stripped)) return lookup.get(stripped) ?? null;
   return null;
+}
+
+export function matchCloudinaryFileUrl(titleOrSlug: string, lookup: Map<string, string> = DEFAULT_FILE_LOOKUP): string | null {
+  return matchCloudinaryUrl(titleOrSlug, lookup);
 }
 
 export function isLegacyBlobCover(cover: string | null | undefined): boolean {

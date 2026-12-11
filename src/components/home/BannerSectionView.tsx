@@ -14,10 +14,12 @@ const focusPosition = (focus: string) => { const [x, y] = focus.split(",").map(N
 const toItem = (b: Banner): Item => ({ key: b.id, image: b.image!, mobileImage: b.mobileImage, href: b.href, alt: b.title, fit: b.fit, focus: b.focus });
 
 function Art({ item, eager, hidden }: { item: Item; eager: boolean; hidden?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return null;
   if (!item.image) return <div className="banner-item is-empty" hidden={hidden} aria-hidden="true" />;
   const picture = <picture>
     {item.mobileImage && <source media="(max-width: 640px)" srcSet={item.mobileImage} />}
-    <img src={item.image} alt={item.alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} style={{ ...(item.fit ? { objectFit: item.fit } : {}), ...(item.focus ? { objectPosition: focusPosition(item.focus) } : {}) }} />
+    <img src={item.image} alt={item.alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} onError={() => setBroken(true)} style={{ ...(item.fit ? { objectFit: item.fit } : {}), ...(item.focus ? { objectPosition: focusPosition(item.focus) } : {}) }} />
   </picture>;
   const className = `banner-item${item.mobileImage ? " has-mobile" : ""}`;
   return item.href

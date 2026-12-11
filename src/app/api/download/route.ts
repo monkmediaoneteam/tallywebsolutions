@@ -35,8 +35,9 @@ async function readSnapshot(fileUrl: string): Promise<Uint8Array> {
   const url = new URL(fileUrl);
   const allowed = (process.env.BOOK_STORAGE_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
   const privateBlob = /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname);
+  const isCloudinary = url.hostname.toLowerCase() === "res.cloudinary.com";
   if (url.protocol !== "https:" || url.username || url.password || url.port ||
-      (!privateBlob && !allowed.includes(url.hostname.toLowerCase())) ||
+      (!privateBlob && !isCloudinary && !allowed.includes(url.hostname.toLowerCase())) ||
       (privateBlob && !env("BLOB_READ_WRITE_TOKEN")))
     throw new DeliveryError("File storage is not approved.", 503);
   let stream: ReadableStream<Uint8Array>;

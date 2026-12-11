@@ -96,8 +96,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             <Price book={view} size="page" />
             {view.saleable && view.price > 0 && <GstPriceNote price={view.price} />}
             {view.offers.length > 0 && <ul className="offer-chips" aria-label="Offers">{view.offers.map((o) => <li key={o}><TicketPercent size={15} aria-hidden="true" />{o}</li>)}</ul>}
-            <div className="buy-row"><BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} />
-              <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} saveable={view.saveable} variant="page" /></div>
+            <div className="buy-row"><BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable && !view.comingSoon} />
+              <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} saveable={view.saveable} comingSoon={view.comingSoon} variant="page" /></div>
             {!enabled && <p className="notice">Ordering opens soon. Save it for later.</p>}
             <ul className="ticks">{[[Download, inside.length ? "One ZIP with every TDL" : "Instant download"], [Lock, "Secure payment"], [BadgeCheck, "Licensed to you"], [Lifetime, "Lifetime validity"]].map(([Icon, label]) =>
               <li key={label as string}><Icon size={16} aria-hidden="true" /><span>{label as string}</span></li>)}</ul>

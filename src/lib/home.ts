@@ -1,4 +1,4 @@
-import type { PublicBook } from "@/components/book-data";
+import { isPinnedComingSoon, type PublicBook } from "@/components/book-data";
 import type { ContentModule } from "./content";
 import type { Category } from "./store-data";
 import { contentUrl, publicModules } from "@/components/content-data";
@@ -25,7 +25,10 @@ function toBanner(m: ContentModule): Banner {
 // capped at the section's own maximum. Sections come from Admin > Banners > Sections (built-in defaults until edited).
 export function bannerSections(modules: ContentModule[], now: Date = new Date()): PlacedSection[] {
   const live = publicModules(modules, now);
-  const banners = live.filter((m) => m.type === "banner" || m.type === "hero").map(toBanner).filter((b) => b.image);
+  const banners = live
+    .filter((m) => m.type === "banner" || m.type === "hero")
+    .map(toBanner)
+    .filter((b) => b.image && b.title.trim().toLowerCase() !== "we build modern websites");
   return mergeSections(modules).filter((s) => s.enabled)
     .map((section) => ({ section, banners: banners.filter((b) => b.placement === section.key).slice(0, section.max) }));
 }
@@ -49,8 +52,8 @@ export function buildHome({ books, categories, modules, bestsellers, authors, no
       books: [...released].sort((a, b) => String(b.release_date ?? "").localeCompare(String(a.release_date ?? "")) || (b.year ?? 0) - (a.year ?? 0)).slice(0, 12) },
     { key: "offers" as const, title: "On offer", tagline: "Lower prices, for a while", href: "/search?offer=1",
       books: books.filter((b) => b.onSale && b.saleable).sort((a, b) => b.saving - a.saving).slice(0, 12) },
-    { key: "soon" as const, title: "Coming soon", tagline: "Wishlist now, get it first", href: "/search?sort=soon",
-      books: books.filter((b) => b.comingSoon).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))).slice(0, 12) },
+    { key: "soon" as const, title: "Coming soon", tagline: "Upcoming TallyPrime add-ons — wishlist now for early launch access", href: "/search?sort=soon",
+      books: books.filter((b) => isPinnedComingSoon(b.title, b.slug)).slice(0, 3) },
   ].filter((rail) => rail.books.length > 0);
   const inCategory = (slug: string) => books.filter((b) => b.category_slug === slug);
   const genreModule = live.find((m) => m.type === "genre-switcher");

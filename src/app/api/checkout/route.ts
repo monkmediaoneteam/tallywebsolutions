@@ -172,9 +172,10 @@ export async function POST(req: Request) {
         } else {
           const url = new URL(book.file_url);
           const privateBlob = /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname);
+          const isCloudinary = url.hostname.toLowerCase() === "res.cloudinary.com";
           const allowed = (process.env.BOOK_STORAGE_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase());
           if (url.protocol !== "https:" || url.username || url.password || url.port ||
-              (privateBlob ? !env("BLOB_READ_WRITE_TOKEN") : !allowed.includes(url.hostname.toLowerCase())))
+              (privateBlob ? !env("BLOB_READ_WRITE_TOKEN") : (!isCloudinary && !allowed.includes(url.hostname.toLowerCase()))))
             return reply("Purchased file storage is not configured.", 503);
         }
       }

@@ -38,6 +38,8 @@ export default function CloudinarySync() {
         ok?: boolean;
         error?: string;
         updatedProducts?: number;
+        updatedFiles?: number;
+        putOnSaleCount?: number;
         skippedProducts?: number;
         updatedModules?: number;
       };
@@ -45,7 +47,7 @@ export default function CloudinarySync() {
         setError(data.error ?? "Sync failed.");
       } else {
         setStatus(
-          `Updated ${data.updatedProducts ?? 0} product covers and ${data.updatedModules ?? 0} banners (${data.skippedProducts ?? 0} unchanged).`,
+          `Updated ${data.updatedProducts ?? 0} covers, ${data.updatedFiles ?? 0} TDL files (${data.putOnSaleCount ?? 0} put on sale), and ${data.updatedModules ?? 0} banners (${data.skippedProducts ?? 0} unchanged).`,
         );
         router.refresh();
       }
