@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       : action === 'hide' || action === 'show' ? ['action', 'slug']
       : action === 'price' ? ['action', 'slug', 'price']
       : ['action', 'slug', 'title', 'subtitle', 'price_inr', 'publisher', 'isbn', 'pages', 'year', 'cover', 'description', 'long_description', 'authorship', 'facts', 'highlights', 'active',
-         'category_slug', 'release_date', 'language', 'edition', 'file_format', 'author_slug'];
+         'category_slug', 'release_date', 'language', 'edition', 'file_format', 'author_slug', 'gst_rate', 'gst_mode'];
     if (!['save', 'release', 'archive', 'restore', 'create', 'pricing', 'put-on-sale', 'price', 'hide', 'show', 'delete'].includes(String(action)) || [...form.keys()].some(key => !allowed.includes(key) || form.getAll(key).length !== 1)) throw new PublishingError('Invalid product fields.');
     if (action === 'delete') {
       if (form.get('confirmed') !== 'on') throw new PublishingError('Confirm permanent deletion.');
