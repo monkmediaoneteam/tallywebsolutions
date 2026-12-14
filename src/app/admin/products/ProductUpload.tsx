@@ -99,9 +99,9 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
       onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) upload(file); else setReplacing(false); }} />
     <span className="text-[12px] text-ink-soft">{hint}</span>
     {isFile && <div className="grid gap-1">
-      <label className="text-[12px] text-ink-soft" htmlFor={`link-${slug}`}>Or paste a Cloudinary file link (uses no Vercel storage)</label>
+      <label className="text-[12px] text-ink-soft" htmlFor={`link-${slug}`}>Or paste a direct link to the file (uses no Vercel storage)</label>
       <div className="flex gap-2">
-        <input id={`link-${slug}`} className="field-input min-w-0 flex-1" type="url" placeholder="https://res.cloudinary.com/.../raw/upload/....zip" value={link} onChange={(e) => setLink(e.target.value)} disabled={busy} />
+        <input id={`link-${slug}`} className="field-input min-w-0 flex-1" type="url" placeholder="https://… direct download link" value={link} onChange={(e) => setLink(e.target.value)} disabled={busy} />
         <button type="button" className="btn btn-ghost" onClick={attachLink} disabled={busy || !link.trim()}>Link file</button>
       </div>
     </div>}

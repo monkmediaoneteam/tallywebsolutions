@@ -7,7 +7,7 @@ import { FILE_TYPES, fileTypeFromName, type FileType } from "@/lib/file-types";
 import { findBook } from "@/lib/starter-packs";
 
 type Book = { slug: string; title: string; hasFile: boolean; format: string; onSale: boolean };
-type Row = { id: number; name: string; title: string; bytes: Uint8Array; type: FileType; slug: string; price: string;
+type Row = { id: number; name: string; title: string; bytes: Uint8Array | null; url?: string; type: FileType; slug: string; price: string;
   state: "ready" | "busy" | "done" | "error"; message: string };
 
 const MAX = 5 * 1024 * 1024;
@@ -36,6 +36,7 @@ export default function BulkFiles({ books }: { books: Book[] }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [note, setNote] = useState("");
   const [running, setRunning] = useState(false);
+  const [links, setLinks] = useState("");
   const bySlug = useMemo(() => new Map(books.map((b) => [b.slug, b])), [books]);
 
   async function load(file: File) {
@@ -56,6 +57,25 @@ export default function BulkFiles({ books }: { books: Book[] }) {
       setRows(found.sort((a, b) => a.name.localeCompare(b.name)));
       if (skipped.length) setNote(`Skipped ${skipped.length} file${skipped.length === 1 ? "" : "s"} that are empty, over 5 MB or not a supported type: ${skipped.slice(0, 5).join(", ")}${skipped.length > 5 ? "…" : ""}`);
     } catch { setNote("That file could not be read as a zip."); }
+  }
+
+  // Files already hosted elsewhere: one direct link per line, matched by file name like the zip. Nothing goes to Vercel Blob.
+  function loadLinks() {
+    setNote(""); setRows([]);
+    const found: Row[] = []; const skipped: string[] = [];
+    for (const line of links.split(/\s+/).map((l) => l.trim()).filter(Boolean)) {
+      let name = "";
+      try { const u = new URL(line); if (u.protocol !== "https:") throw new Error(); name = decodeURIComponent(u.pathname.split("/").pop() ?? ""); } catch { skipped.push(line); continue; }
+      const type = fileTypeFromName(name);
+      if (!type) { skipped.push(name || line); continue; }
+      const title = name.replace(/\.[^.]+$/, "").replace(/_/g, " ");
+      const book = findBook(books, title) ?? findBook(books, name.replace(/\.[^.]+$/, ""));
+      found.push({ id: found.length, name, title, bytes: null, url: line, type, slug: book?.slug ?? NEW, price: "", state: "ready", message: "" });
+      if (found.length >= MAX_FILES) break;
+    }
+    setRows(found);
+    if (!found.length && !skipped.length) setNote("Paste at least one link.");
+    if (skipped.length) setNote(`Skipped ${skipped.length} line${skipped.length === 1 ? "" : "s"} that are not https links to a supported file type: ${skipped.slice(0, 5).join(", ")}`);
   }
 
   const chosen = rows.filter((r) => r.slug);
@@ -84,12 +104,17 @@ export default function BulkFiles({ books }: { books: Book[] }) {
           if (!slug || slug === "products") throw new Error("The new product could not be found.");
           if (row.price.trim()) await product({ action: "price", slug, price: row.price.trim() });
         }
-        patch(row.id, { message: "Uploading…" });
-        const file = new File([row.bytes as BlobPart], row.name, { type: FILE_TYPES[row.type].contentType });
         const replace = Boolean(book?.hasFile);
-        const ticket = await upload({ action: "ticket", slug, kind: "pdf", replace });
-        await put(ticket.pathname, file, { access: "private", token: ticket.token, contentType: FILE_TYPES[row.type].contentType });
-        await upload({ action: "finalize", slug, kind: "pdf", fileType: row.type, pathname: ticket.pathname, name: row.name, replace });
+        if (row.url) {
+          patch(row.id, { message: "Linking…" });
+          await upload({ action: "link", slug, kind: "pdf", url: row.url, fileType: row.type, replace });
+        } else {
+          patch(row.id, { message: "Uploading…" });
+          const file = new File([row.bytes as BlobPart], row.name, { type: FILE_TYPES[row.type].contentType });
+          const ticket = await upload({ action: "ticket", slug, kind: "pdf", replace });
+          await put(ticket.pathname, file, { access: "private", token: ticket.token, contentType: FILE_TYPES[row.type].contentType });
+          await upload({ action: "finalize", slug, kind: "pdf", fileType: row.type, pathname: ticket.pathname, name: row.name, replace });
+        }
         // A replaced file leaves the product off sale. One that was on sale goes straight back on; a new one with a price is shown and put on sale.
         if (book?.onSale || (isNew && row.price.trim())) {
           patch(row.id, { message: "Putting on sale…" });
@@ -108,6 +133,13 @@ export default function BulkFiles({ books }: { books: Book[] }) {
       <label className="grid gap-2 text-sm"><span className="font-medium">Zip of product files</span>
         <input type="file" accept=".zip,application/zip" className="field-input" disabled={running} onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); }} /></label>
       <p className="mt-2 text-xs text-ink-soft">Each file is matched to a product by its name, ignoring the ending (.tdl, .tcp, .zip). A file with no product creates a new one. TDL, TCP, ZIP, PDF, EPUB and TXT up to 5 MB. Folders inside the zip are ignored.</p>
+      <div className="mt-5 border-t border-line pt-4">
+        <label className="grid gap-2 text-sm"><span className="font-medium">Or paste direct file links, one per line</span>
+          <textarea className="field-input min-h-28" value={links} disabled={running} onChange={(e) => setLinks(e.target.value)}
+            placeholder="https://your-file-host/Product_Name.tdl" /></label>
+        <button type="button" className="btn btn-ghost mt-2" disabled={running || !links.trim()} onClick={loadLinks}>Match links to products</button>
+        <p className="mt-2 text-xs text-ink-soft">Uses no Vercel storage. Each link must download the file itself, not open a page. Underscores in file names count as spaces when matching.</p>
+      </div>
       {note && <p className="mt-3 text-sm text-ink-soft" role="status">{note}</p>}
     </div>
 
@@ -117,7 +149,7 @@ export default function BulkFiles({ books }: { books: Book[] }) {
           <th className="p-3 font-medium">File</th><th className="p-3 font-medium">Product</th><th className="p-3 font-medium">Now</th><th className="p-3 font-medium">Result</th></tr></thead>
           <tbody>{rows.map((r) => { const book = bySlug.get(r.slug);
             return <tr key={r.id} className="border-b border-line last:border-0 align-top">
-              <td className="p-3"><span className="break-words font-medium">{r.name}</span><span className="block text-xs text-ink-mute">{FILE_TYPES[r.type].label} · {(r.bytes.length / 1024).toFixed(1)} KB</span></td>
+              <td className="p-3"><span className="break-words font-medium">{r.name}</span><span className="block text-xs text-ink-mute">{FILE_TYPES[r.type].label} · {r.bytes ? `${(r.bytes.length / 1024).toFixed(1)} KB` : "Linked file"}</span></td>
               <td className="p-3"><label className="sr-only" htmlFor={`m-${r.id}`}>Product for {r.name}</label>
                 <select id={`m-${r.id}`} className="field-input min-w-56" value={r.slug} disabled={running || r.state !== "ready"} onChange={(e) => patch(r.id, { slug: e.target.value })}>
                   <option value={NEW}>Create a new product: {r.title}</option><option value="">Skip this file</option>{books.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}</select>
