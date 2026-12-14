@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import type { Banner, PlacedSection } from "@/lib/home";
 import { ratio } from "@/lib/banner-sections";
@@ -13,11 +13,17 @@ type Item = { key: string; image: string | null; mobileImage: string | null; hre
 const focusPosition = (focus: string) => { const [x, y] = focus.split(",").map(Number); return `${Math.min(100, Math.max(0, x))}% ${Math.min(100, Math.max(0, y))}%`; };
 const toItem = (b: Banner): Item => ({ key: b.id, image: b.image!, mobileImage: b.mobileImage, href: b.href, alt: b.title, fit: b.fit, focus: b.focus });
 
+// An image that fails to load (deleted file, storage over quota) hides its banner instead of showing a broken icon and alt text.
+// The check after mount catches failures that happened before the page became interactive.
 function Art({ item, eager, hidden }: { item: Item; eager: boolean; hidden?: boolean }) {
+  const img = useRef<HTMLImageElement>(null);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => { const el = img.current; if (el && el.complete && el.naturalWidth === 0) setBroken(true); }, []);
+  if (broken) return null;
   if (!item.image) return <div className="banner-item is-empty" hidden={hidden} aria-hidden="true" />;
   const picture = <picture>
     {item.mobileImage && <source media="(max-width: 640px)" srcSet={item.mobileImage} />}
-    <img src={item.image} alt={item.alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} style={{ ...(item.fit ? { objectFit: item.fit } : {}), ...(item.focus ? { objectPosition: focusPosition(item.focus) } : {}) }} />
+    <img ref={img} onError={() => setBroken(true)} src={item.image} alt={item.alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} style={{ ...(item.fit ? { objectFit: item.fit } : {}), ...(item.focus ? { objectPosition: focusPosition(item.focus) } : {}) }} />
   </picture>;
   const className = `banner-item${item.mobileImage ? " has-mobile" : ""}`;
   return item.href
