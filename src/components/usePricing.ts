@@ -19,14 +19,14 @@ export function useCoupon(): [string, (code: string) => void] {
 }
 
 /** Server pricing (offers, coupon and GST applied) for the bag; checkout must charge exactly this total. */
-export function usePricing(slugs: string[], coupon: string, gstMode?: GstSupplyMode) {
+export function usePricing(slugs: string[], coupon: string) {
   const [state, setState] = useState<{ pricing: PricedCartWithGst | null; loading: boolean; failed: boolean }>({ pricing: null, loading: true, failed: false });
-  const key = JSON.stringify([slugs, coupon, gstMode ?? ""]);
+  const key = JSON.stringify([slugs, coupon]);
   useEffect(() => {
     if (!slugs.length) { setState({ pricing: null, loading: false, failed: false }); return; }
     let live = true;
     setState((s) => ({ ...s, loading: true }));
-    fetch("/api/cart/summary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slugs, coupon: coupon || undefined, gstMode }) })
+    fetch("/api/cart/summary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slugs, coupon: coupon || undefined }) })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d: { pricing: PricedCartWithGst | null }) => { if (live) setState({ pricing: d.pricing, loading: false, failed: false }); })
       .catch(() => { if (live) setState({ pricing: null, loading: false, failed: true }); });

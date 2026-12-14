@@ -28,10 +28,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!result || result.statusCode !== 200) return new Response("Not found", { status: 404 });
   // Cached by browsers and by Vercel's CDN (s-maxage), so each size is made once per version.
   const cache = "public, max-age=31536000, s-maxage=31536000, immutable";
+  const cdn = { "CDN-Cache-Control": "public, max-age=31536000, immutable" };
   if (width === null) return new Response(result.stream, { headers: {
-    "Content-Type": result.blob.contentType || "image/jpeg", "Cache-Control": cache, "X-Content-Type-Options": "nosniff",
+    ...cdn, "Content-Type": result.blob.contentType || "image/jpeg", "Cache-Control": cache, "X-Content-Type-Options": "nosniff",
   } });
   const original = Buffer.from(await new Response(result.stream).arrayBuffer());
   const resized = await sharp(original).resize({ width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
-  return new Response(new Uint8Array(resized), { headers: { "Content-Type": "image/webp", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
+  return new Response(new Uint8Array(resized), { headers: { ...cdn, "Content-Type": "image/webp", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
 }

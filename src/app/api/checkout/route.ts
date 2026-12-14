@@ -7,6 +7,7 @@ import { partFileName } from "@/lib/bundles";
 import { bundleParts } from "@/lib/bundle-data";
 import { checkoutConfiguration, createMagicOrder, createPaymentLink, PaymentLinkCreationRejected } from "@/lib/razorpay";
 import { STORE } from "@/lib/store";
+import { allowedFileHosts } from "@/lib/file-hosts";
 import { fulfilOrder } from "@/lib/fulfil";
 import { isSaleable } from "@/lib/catalogue";
 import { canAccessOrder, getReader, grantGuestOrder, checkOrigin } from "@/lib/reader-auth";
@@ -172,7 +173,7 @@ export async function POST(req: Request) {
         } else {
           const url = new URL(book.file_url);
           const privateBlob = /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname);
-          const allowed = (process.env.BOOK_STORAGE_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase());
+          const allowed = allowedFileHosts();
           if (url.protocol !== "https:" || url.username || url.password || url.port ||
               (privateBlob ? !env("BLOB_READ_WRITE_TOKEN") : !allowed.includes(url.hostname.toLowerCase())))
             return reply("Purchased file storage is not configured.", 503);
@@ -182,7 +183,8 @@ export async function POST(req: Request) {
     // The only pricing path: offers are priced on the server, and the customer must have seen this exact total.
     const [[offers, customer, gstConfig], lines] = await Promise.all([later, cartLines(books as Book[], now, context)]);
     const basePricing = priceCart(lines, offers, { now, code: coupon || null, customer });
-    const supplyMode = body.gstMode === "inter" || body.gstMode === "intra" ? body.gstMode : gstConfig.mode;
+    // The tax split is the store's GST setting (Admin > GST settings), never a customer choice.
+    const supplyMode = gstConfig.mode;
     const gst = calculateGst(basePricing.total, gstConfig.ratePercent, supplyMode);
     const pricing = { ...basePricing, gst, total: gst.total };
     if (body.expectedTotal !== undefined && body.expectedTotal !== pricing.total)

@@ -16,6 +16,8 @@ const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex
 // Small text add-ons are a few KB, so show KB below 1 MB rather than "0.0 MB".
 const fileSize = (n: number) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
+import { isExternalFileUrl } from "./file-hosts";
+
 // Files uploaded from admin live in private Vercel Blob storage; the checkout and download routes accept the same hosts.
 export const isPrivateBlobUrl = (value: string) => {
   try { const url = new URL(value); return url.protocol === "https:" && /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname); }
@@ -25,7 +27,7 @@ export const isPrivateBlobUrl = (value: string) => {
 // What the Products screen shows before anyone clicks "Put on sale".
 export async function fileCheck(root: string, fileUrl: string | null, recordedSha: string | null = null): Promise<{ ok: boolean; reason: string | null }> {
   if (!fileUrl) return { ok: false, reason: "No file attached yet. Upload the product file before putting it on sale." };
-  if (isPrivateBlobUrl(fileUrl)) return /^[a-f0-9]{64}$/.test(recordedSha ?? "") ? { ok: true, reason: null } : { ok: false, reason: "The uploaded file has no checksum. Upload it again." };
+  if (isPrivateBlobUrl(fileUrl) || isExternalFileUrl(fileUrl)) return /^[a-f0-9]{64}$/.test(recordedSha ?? "") ? { ok: true, reason: null } : { ok: false, reason: "The uploaded file has no checksum. Upload it again." };
   if (!fileUrl.startsWith("private:")) return { ok: false, reason: "The file is stored somewhere admin cannot check. Upload the product file here instead." };
   const file = fileUrl.slice(8);
   try {
@@ -47,7 +49,7 @@ export async function putOnSale(sql: Sql, { slug, root }: { slug: string; root: 
   if (!(book.price_inr > 0)) throw new SaleError("Set a regular price before putting the product on sale.");
   let sha: string;
   let file: string;
-  if (isPrivateBlobUrl(book.file_url)) {
+  if (isPrivateBlobUrl(book.file_url) || isExternalFileUrl(book.file_url)) {
     if (!/^[a-f0-9]{64}$/.test(book.file_sha256 ?? "")) throw new SaleError("The uploaded file has no checksum. Upload it again.", 409);
     sha = book.file_sha256!;
     file = new URL(book.file_url).pathname.slice(1);
@@ -132,7 +134,7 @@ export async function recordBookFile(sql: Sql, { slug, url, bytes, pathname, fil
   const current = await firstParty(sql, slug);
   if (current.file_url && !replace) throw new SaleError(ALREADY_ATTACHED.pdf, 409);
   validateAdminUpload(bytes, "pdf", fileType);
-  if (!isPrivateBlobUrl(url)) throw new SaleError("The upload is not in private storage.", 409);
+  if (!isPrivateBlobUrl(url) && !isExternalFileUrl(url)) throw new SaleError("The file is not in private storage or an allowed file host.", 409);
   const sha = sha256(bytes);
   await sql`with changed as (
     update books set file_url=${url}, file_sha256=${sha}, file_format=${(fileType ?? "pdf").toUpperCase()}, file_size=${fileSize(bytes.length)},
