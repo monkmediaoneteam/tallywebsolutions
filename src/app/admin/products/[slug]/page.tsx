@@ -8,6 +8,7 @@ import { fileCheck } from "@/lib/admin-sale";
 import { currentPrice, rupees } from "@/lib/money";
 import { isLive, type Offer } from "@/lib/offers";
 import ProductForm from "../ProductForm";
+import { getGstConfig } from "@/lib/site-settings";
 import ProductUpload from "../ProductUpload";
 import StatusBadge from "../StatusBadge";
 
@@ -29,6 +30,7 @@ export default async function EditProduct({
   if (!(await isAdmin())) redirect("/admin/login");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) notFound();
 
+  const gstConfig = getGstConfig();
   const [rows, categories, sold, offerRows, reviewed] = await Promise.all([
     sql`select * from books where slug=${slug}`,
     sql`select slug,name from categories where status<>'archived' order by sort,name`,
@@ -99,7 +101,7 @@ export default async function EditProduct({
       {notices}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="order-2 min-w-0 xl:order-1">
-          <ProductForm book={b} categories={categories as { slug: string; name: string }[]} />
+          <ProductForm book={b} categories={categories as { slug: string; name: string }[]} gst={await gstConfig} />
           {canReleaseSubmission && <details className="mt-6 rounded-xl border border-line bg-white p-5">
             <summary className="cursor-pointer font-semibold">Release from a reviewed submission</summary>
             <p className="mt-3 text-sm text-ink-soft">This replaces the product&apos;s file and cover with the reviewed developer submission (a PDF) and puts it on sale.</p>

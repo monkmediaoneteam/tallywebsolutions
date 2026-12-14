@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
 import { getOrder, sql } from "@/lib/db";
 import { rupees } from "@/lib/money";
-import { formatGstRate } from "@/lib/gst";
+import { formatGstRate, gstTaxRows } from "@/lib/gst";
 import AdminShell from "@/components/AdminShell";
 import { orderState } from "@/lib/payment-sync";
 
@@ -23,11 +23,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         <span>{"list_price" in i && typeof i.list_price === "number" && i.list_price > i.price ? <><s className="mr-2 text-ink-soft">{rupees(i.list_price)}</s>{rupees(i.price)}</> : rupees(i.price)}</span></li>)}</ul>
       <p className="mt-4 text-sm">
         Subtotal {rupees(order.subtotal)}
-        {order.tax > 0 && Number(order.gst_rate ?? 0) > 0 ? (
-          order.gst_mode === "inter"
-            ? ` · IGST (${formatGstRate(Number(order.gst_rate))}) ${rupees(order.igst || order.tax)}`
-            : ` · CGST (${formatGstRate(Number(order.gst_rate) / 2)}) ${rupees(order.cgst ?? Math.floor(order.tax / 2))} · SGST (${formatGstRate(Number(order.gst_rate) / 2)}) ${rupees(order.sgst ?? order.tax - Math.floor(order.tax / 2))}`
-        ) : order.tax > 0 ? (order.gst_mode === "inter" ? ` · IGST ${rupees(order.igst || order.tax)} (rates per item above)` : ` · CGST ${rupees(order.cgst ?? Math.floor(order.tax / 2))} · SGST ${rupees(order.sgst ?? order.tax - Math.floor(order.tax / 2))} (rates per item above)`) : ""}
+        {gstTaxRows(order).map((r) => ` · ${r.label} ${rupees(r.amount)}`).join("")}{order.tax > 0 && !Number(order.gst_rate) ? " (rates per item above)" : ""}
         {" · "}<strong>Total {rupees(order.total)}</strong>
       </p></section>
     <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Delivery</h2>

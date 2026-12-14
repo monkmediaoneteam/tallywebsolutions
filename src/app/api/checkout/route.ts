@@ -17,7 +17,7 @@ import { readLimitedBody, PublishingError } from "@/lib/submissions";
 import { normaliseCode, priceCart } from "@/lib/offers";
 import { cartLineContext, cartLines, customerHistory, loadOffers } from "@/lib/offer-data";
 import { getGstConfig } from "@/lib/site-settings";
-import { calculateGstForLines, productGstRate } from "@/lib/gst";
+import { calculateGstForLines, productGstMode, productGstRate } from "@/lib/gst";
 
 export const runtime = "nodejs";
 type CheckoutOrder = Order & { checkout_hash: string; payment_url: string | null; is_dev: boolean };
@@ -186,7 +186,8 @@ export async function POST(req: Request) {
     const supplyMode = gstConfig.mode;
     // Each product is taxed at its own GST rate (blank on the product = the store rate).
     const rateOf = new Map((books as Book[]).map((b) => [b.slug, productGstRate(b.facts) ?? gstConfig.ratePercent]));
-    const gst = calculateGstForLines(basePricing.lines.map((l) => ({ slug: l.slug, taxablePaise: l.price, ratePercent: rateOf.get(l.slug) ?? gstConfig.ratePercent })), supplyMode);
+    const modeOf = new Map((books as Book[]).map((b) => [b.slug, productGstMode(b.facts)]));
+    const gst = calculateGstForLines(basePricing.lines.map((l) => ({ slug: l.slug, taxablePaise: l.price, ratePercent: rateOf.get(l.slug) ?? gstConfig.ratePercent, mode: modeOf.get(l.slug) })), supplyMode);
     const pricing = { ...basePricing, gst, total: gst.total };
     if (body.expectedTotal !== undefined && body.expectedTotal !== pricing.total)
       return NextResponse.json({ error: "Prices changed.", pricing }, { status: 409 });

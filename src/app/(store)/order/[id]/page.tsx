@@ -1,6 +1,6 @@
 import { getOrder, sql } from "@/lib/db";
 import { orderSavings, rupees } from "@/lib/money";
-import { formatGstRate } from "@/lib/gst";
+import { formatGstRate, gstTaxRows } from "@/lib/gst";
 import { mintDownloadToken } from "@/lib/token";
 import { settleFromRazorpay } from "@/lib/settle";
 import CopyLinkButton from "@/components/CopyLinkButton";
@@ -155,35 +155,12 @@ export default async function OrderPage({
             <dd className="m-0 font-mono text-offer">−{rupees(order.discount!)}</dd>
           </div>
         )}
-        {order.tax > 0 && (() => {
-          const rate = Number(order.gst_rate ?? 0);
-          if (order.gst_mode === "inter") {
-            return (
-              <div className="flex justify-between">
-                <dt className="eyebrow">IGST{rate > 0 ? ` (${formatGstRate(rate)})` : ""}</dt>
-                <dd className="m-0 font-mono">{rupees(order.igst || order.tax)}</dd>
-              </div>
-            );
-          }
-          const cgst = typeof order.cgst === "number" && order.cgst > 0 ? order.cgst : Math.floor(order.tax / 2);
-          const sgst = typeof order.sgst === "number" && order.sgst > 0 ? order.sgst : order.tax - cgst;
-          return (
-            <>
-              <div className="flex justify-between">
-                <dt className="eyebrow">CGST{rate > 0 ? ` (${formatGstRate(rate / 2)})` : ""}</dt>
-                <dd className="m-0 font-mono">{rupees(cgst)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="eyebrow">SGST{rate > 0 ? ` (${formatGstRate(rate / 2)})` : ""}</dt>
-                <dd className="m-0 font-mono">{rupees(sgst)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="eyebrow">GST{rate > 0 ? ` (${formatGstRate(rate)})` : ""}</dt>
-                <dd className="m-0 font-mono">{rupees(order.tax)}</dd>
-              </div>
-            </>
-          );
-        })()}
+        {gstTaxRows(order).map((row) => (
+          <div className="flex justify-between" key={row.label}>
+            <dt className="eyebrow">{row.label}</dt>
+            <dd className="m-0 font-mono">{rupees(row.amount)}</dd>
+          </div>
+        ))}
         <div className="flex justify-between border-t border-line pt-2.5">
           <dt className="eyebrow">{paid ? "Total paid" : "Amount"}</dt>
           <dd className="m-0 font-mono font-semibold">{rupees(order.total)}</dd>
