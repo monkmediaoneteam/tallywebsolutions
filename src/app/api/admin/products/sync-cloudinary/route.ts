@@ -8,6 +8,7 @@ import {
   matchCloudinaryUrl,
   optimizeCloudinaryUrl,
 } from "@/lib/cloudinary-assets";
+import { isExternalFileUrl } from "@/lib/file-hosts";
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return Response.json({ error: "Sign in required." }, { status: 401 });
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   }
 
   const customUrls = Array.isArray(body.urls)
-    ? body.urls.filter((u): u is string => typeof u === "string" && u.trim().startsWith("https://res.cloudinary.com/"))
+    ? body.urls.filter((u): u is string => typeof u === "string" && isExternalFileUrl(u.trim()))
     : [];
   const overwriteExisting = Boolean(body.overwriteExisting);
   const lookup = buildCloudinaryLookup(customUrls.length ? customUrls : CLOUDINARY_URLS);

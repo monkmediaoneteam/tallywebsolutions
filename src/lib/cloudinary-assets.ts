@@ -63,6 +63,9 @@ export const CLOUDINARY_URLS: readonly string[] = [
   "https://res.cloudinary.com/fygg6vaj/image/upload/v1796905345/Find_Party_Name_from_GSTIN.png",
 ];
 
+import { isExternalFileUrl } from "./file-hosts";
+
+const IMAGE_FILE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 const CLOUDINARY_UPLOAD_RE = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/;
 
 /** Injects `f_auto,q_auto` (and optional `w_<width>,c_limit`) into Cloudinary image URLs without duplicating transforms. */
@@ -103,12 +106,12 @@ function filenameFromUrl(url: string): string {
   return clean.slice(clean.lastIndexOf("/") + 1);
 }
 
-/** Builds a lookup map from normalized key -> optimized Cloudinary URL. */
+/** Builds a lookup map from normalized file name -> image URL. Any public https image host works; Cloudinary URLs also get f_auto,q_auto. */
 export function buildCloudinaryLookup(urls: readonly string[] = CLOUDINARY_URLS): Map<string, string> {
   const map = new Map<string, string>();
   for (const raw of urls) {
     const url = raw.trim();
-    if (!CLOUDINARY_UPLOAD_RE.test(url)) continue;
+    if (!isExternalFileUrl(url) || !IMAGE_FILE.test(filenameFromUrl(url))) continue;
     const filename = filenameFromUrl(url);
     const key = normalizeAssetKey(filename);
     const looseKey = normalizeAssetKey(filename, true);

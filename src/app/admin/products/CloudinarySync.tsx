@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
+import { isExternalFileUrl } from "@/lib/file-hosts";
 
 export default function CloudinarySync() {
   const router = useRouter();
@@ -22,10 +23,10 @@ export default function CloudinarySync() {
         ? rawUrls
             .split(/\r?\n/)
             .map((line) => line.trim())
-            .filter((line) => line.startsWith("https://res.cloudinary.com/"))
+            .filter((line) => isExternalFileUrl(line))
         : undefined;
       if (useCustom && (!urls || urls.length === 0)) {
-        setError("Paste at least one https://res.cloudinary.com/ URL.");
+        setError("Paste at least one public https image link.");
         setBusy(false);
         return;
       }
@@ -50,7 +51,7 @@ export default function CloudinarySync() {
         router.refresh();
       }
     } catch {
-      setError("Network error while syncing Cloudinary URLs.");
+      setError("Network error while applying image links.");
     } finally {
       setBusy(false);
     }
@@ -60,18 +61,18 @@ export default function CloudinarySync() {
     <div className="mb-4 rounded-xl border border-line bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-ink">Cloudinary Image Sync (saves Vercel Blob bandwidth)</p>
+          <p className="text-sm font-semibold text-ink">Image links (saves Vercel Blob bandwidth)</p>
           <p className="text-xs text-ink-soft">
-            Replaces legacy Vercel Blob covers with optimized Cloudinary URLs (<code>f_auto,q_auto</code>).
+            Replaces Vercel Blob covers and banners with images hosted elsewhere, matched by file name. Any public https image host works.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void runSync(false)}>
             <RefreshCw size={15} className={busy ? "animate-spin" : ""} aria-hidden="true" />
-            {busy ? "Syncing…" : "Sync Built-in Cloudinary URLs"}
+            {busy ? "Applying…" : "Apply saved image links"}
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setOpen((v) => !v)}>
-            {open ? "Hide .txt Paste" : "Paste .txt URLs"}
+            {open ? "Hide pasted links" : "Paste image links"}
           </button>
         </div>
       </div>
@@ -82,7 +83,7 @@ export default function CloudinarySync() {
             value={rawUrls}
             onChange={(e) => setRawUrls(e.target.value)}
             rows={4}
-            placeholder="Paste Cloudinary URLs (one per line, e.g. https://res.cloudinary.com/.../Product_Name.png)"
+            placeholder="One image link per line, named after the product, e.g. https://your-image-host/Product_Name.png"
             className="field-input w-full font-mono text-xs"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -95,7 +96,7 @@ export default function CloudinarySync() {
               Overwrite products that already have a non-Blob image
             </label>
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void runSync(true)}>
-              {busy ? "Swapping…" : "Swap Pasted URLs"}
+              {busy ? "Applying…" : "Apply pasted links"}
             </button>
           </div>
         </div>
