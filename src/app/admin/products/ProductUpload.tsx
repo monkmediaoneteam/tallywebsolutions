@@ -55,12 +55,12 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
   }
   async function attachLink() {
     setError(""); setStatus("");
-    if (attached && !window.confirm(`Replace ${attached.name}?${onSale ? " The product goes off sale until you put it on sale again." : ""}`)) return;
+    if (attached && !window.confirm(isFile ? `Replace ${attached.name}?${onSale ? " The product goes off sale until you put it on sale again." : ""}` : "Replace the current cover?")) return;
     setBusy(true);
     try {
-      setStatus("Downloading and checking the file...");
-      await post({ action: "link", slug, kind, url: link.trim(), fileType: fileTypeFromName(link.trim().split("?")[0]), replace: !!attached });
-      setStatus("File linked. Put the product on sale when ready."); setLink("");
+      setStatus(isFile ? "Downloading and checking the file..." : "Checking the image...");
+      await post({ action: "link", slug, kind, url: link.trim(), ...(isFile ? { fileType: fileTypeFromName(link.trim().split("?")[0]) } : {}), replace: !!attached });
+      setStatus(isFile ? "File linked. Put the product on sale when ready." : "Cover linked."); setLink("");
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not link the file."); setStatus(""); }
     finally { setBusy(false); }
@@ -98,13 +98,13 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
       accept={isFile ? FILE_ACCEPT : "image/jpeg,image/png,image/webp"}
       onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) upload(file); else setReplacing(false); }} />
     <span className="text-[12px] text-ink-soft">{hint}</span>
-    {isFile && <div className="grid gap-1">
-      <label className="text-[12px] text-ink-soft" htmlFor={`link-${slug}`}>Or paste a direct link to the file (uses no Vercel storage)</label>
+    <div className="grid gap-1">
+      <label className="text-[12px] text-ink-soft" htmlFor={`link-${kind}-${slug}`}>{isFile ? "Or paste a direct link to the file (uses no Vercel storage)" : "Or paste a link to the image (uses no Vercel storage)"}</label>
       <div className="flex gap-2">
-        <input id={`link-${slug}`} className="field-input min-w-0 flex-1" type="url" placeholder="https://… direct download link" value={link} onChange={(e) => setLink(e.target.value)} disabled={busy} />
-        <button type="button" className="btn btn-ghost" onClick={attachLink} disabled={busy || !link.trim()}>Link file</button>
+        <input id={`link-${kind}-${slug}`} className="field-input min-w-0 flex-1" type="url" placeholder={isFile ? "https://… direct download link" : "https://… image link (.jpg, .png, .webp)"} value={link} onChange={(e) => setLink(e.target.value)} disabled={busy} />
+        <button type="button" className="btn btn-ghost" onClick={attachLink} disabled={busy || !link.trim()}>{isFile ? "Link file" : "Link image"}</button>
       </div>
-    </div>}
+    </div>
     {status && <p className="text-[13px] text-brand" role="status">{status}</p>}
     {error && <p className="text-[13px] text-danger" role="alert">{error}</p>}
   </div>;

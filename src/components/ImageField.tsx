@@ -90,9 +90,9 @@ export default function ImageField({ name, label, value = "", hint, ratio = "16 
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="btn btn-ghost min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={() => picker.current?.click()}>
         {url ? <RefreshCw size={15} aria-hidden="true" /> : <ImageUp size={15} aria-hidden="true" />}{busy ? "Uploading..." : url ? "Replace image" : "Upload image"}</button>
-      <details className="text-xs text-ink-soft"><summary className="cursor-pointer">or paste an address</summary>
-        <input value={url} onChange={(e) => setUrl(e.target.value.trim())} maxLength={2000} placeholder="/assets/... or https://..." className="field-input mt-1 w-72 max-w-full" aria-label={`${label} address`} /></details>
     </div>
+    <label className="grid gap-1 text-xs text-ink-soft">Or paste an image link (uses no Vercel storage)
+      <input value={url} onChange={(e) => setUrl(e.target.value.trim())} maxLength={2000} placeholder="https://… image link (.jpg, .png, .webp)" className="field-input" aria-label={`${label} link`} /></label>
     <button type="button" className="btn btn-ghost min-h-10 px-4 py-2 text-sm" disabled={busy} onClick={openLibrary}>Choose from library</button>
     <dialog ref={library} className="m-auto w-[min(94vw,820px)] rounded-xl border border-line bg-white p-0 text-ink backdrop:bg-ink/40" aria-labelledby={`${name}-library-title`}>
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
