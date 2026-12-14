@@ -4,7 +4,8 @@ import Link from "next/link";
 import { isAdmin } from "@/lib/admin-auth";
 import { sql, getBook } from "@/lib/db";
 import { contentSections, ensureBundleRows, getAdminContent, type ContentSection } from "@/lib/content";
-import { bundleConfig } from "@/lib/bundles";
+import { bundleConfig, liveParts, type BundleCollection } from "@/lib/bundles";
+import type { Book } from "@/lib/db";
 import { currentPrice } from "@/lib/money";
 import ActionForm from "@/components/ActionForm";
 import ModuleFields from "../ModuleFields";
@@ -45,6 +46,13 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
     const shown = matches.slice((current - 1) * PAGE, current * PAGE);
     // What each bundle on this page sells for right now, as the store reads it.
     const priced = new Map(await Promise.all(shown.map(async (r) => [String(r.slug), await getBook(String(r.slug))] as const)));
+    // The store sells only the TDLs in a bundle that are on sale themselves; the rest are listed here so the gap is visible.
+    const memberSlugs = [...new Set(shown.flatMap((r) => Array.isArray(r.book_slugs) ? r.book_slugs as string[] : []))];
+    const pool = memberSlugs.length ? await sql`select * from books where slug = any(${memberSlugs})` as Book[] : [];
+    const titleOf = new Map(pool.map((b) => [b.slug, b.title]));
+    const notLive = new Map(shown.map((r) => { const all = Array.isArray(r.book_slugs) ? r.book_slugs as string[] : [];
+      const live = new Set(liveParts(r as unknown as BundleCollection, pool).map((b) => b.slug));
+      return [String(r.slug), all.filter((s) => !live.has(s)).map((s) => titleOf.get(s) ?? `${s} (deleted)`)] as const; }));
     const inr = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", paise % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`;
     const href = (n: number) => `/admin/platform/collections?${new URLSearchParams({ ...(needle ? { q: needle } : {}), ...(n > 1 ? { page: String(n) } : {}) })}`;
     return <section>
@@ -67,7 +75,9 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
           <tbody>{shown.map((r) => { const slug = String(r.slug), book = priced.get(slug);
             return <tr key={slug} className="border-b border-line last:border-0 hover:bg-bg-2">
               <td className="p-3"><Link href={`/admin/platform/collections?edit=${encodeURIComponent(slug)}`} className="font-medium text-brand hover:underline">{String(r.title)}</Link><span className="block text-xs text-ink-mute">{slug}</span></td>
-              <td className="p-3">{Array.isArray(r.book_slugs) ? (r.book_slugs as string[]).length : 0}</td>
+              <td className="p-3">{(() => { const all = Array.isArray(r.book_slugs) ? (r.book_slugs as string[]).length : 0, out = notLive.get(slug) ?? [];
+                return out.length ? <><span className="font-medium">{all - out.length} of {all} on sale</span>
+                  <span className="block text-xs text-danger">Not in the bundle for buyers until on sale: {out.join(", ")}</span></> : all; })()}</td>
               <td className="p-3">{book?.active ? <>{inr(book.sale_price_inr ?? book.price_inr)}{book.sale_price_inr ? <span className="ml-2 text-xs text-ink-mute line-through">{inr(book.price_inr)}</span> : null}</> : <span className="text-ink-mute">Not for sale yet</span>}</td>
               <td className="p-3 capitalize">{String(r.status)}</td></tr>; })}</tbody></table>
         {!shown.length && <p className="p-8 text-center text-sm text-ink-soft">{records.length ? "No bundles match this search." : "No bundles yet. Create one, or create the starter bundles below."}</p>}

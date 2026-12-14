@@ -129,6 +129,6 @@ function SizeNote({ dims, expect }: { dims: { width: number; height: number; url
   const off = Math.abs(dims.width / dims.height - expect.width / expect.height) / (expect.width / expect.height);
   const small = dims.width < expect.width * 0.75;
   if (off <= 0.05 && !small) return <p className="text-[13px] text-brand">Image is {dims.width} × {dims.height} px: a good fit for this section.</p>;
-  return <p className="text-[13px] text-gold">Image is {dims.width} × {dims.height} px; this section is {expect.width} × {expect.height} px.
-    {off > 0.05 ? " The shape differs, so the image will be cropped to fit." : ""}{small ? " It is smaller than recommended and may look soft on large screens." : ""}</p>;
+  return <p className={`text-[13px] ${small ? "font-medium text-danger" : "text-gold"}`} role={small ? "alert" : undefined}>Image is {dims.width} × {dims.height} px; this section is {expect.width} × {expect.height} px.
+    {off > 0.05 ? " The shape differs, so the image will be cropped to fit." : ""}{small ? ` It will be stretched about ${Math.round((expect.width / dims.width) * 10) / 10}× and look blurry. Upload one at least ${expect.width} px wide.` : ""}</p>;
 }
