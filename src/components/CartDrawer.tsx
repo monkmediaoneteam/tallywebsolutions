@@ -51,7 +51,7 @@ export default function CartDrawer() {
           <button type="button" className="icon-plain" onClick={() => cart.remove(l.slug)} aria-label={`Remove ${l.title} from bag`}><Trash2 size={17} aria-hidden="true" /></button></li>)}</ul>}
     <div className="drawer-foot">
       {lines && payable.length > 0 && discount > 0 && <p className="drawer-offer"><span>Offers</span><span>−{rupees(discount)}</span></p>}
-      {lines && payable.length > 0 && gst && gst.gstAmount > 0 && <p className="drawer-offer"><span>GST ({formatGstRate(gst.ratePercent)})</span><span>{rupees(gst.gstAmount)}</span></p>}
+      {lines && payable.length > 0 && gst && gst.gstAmount > 0 && <p className="drawer-offer"><span>{gst.ratePercent ? `GST (${formatGstRate(gst.ratePercent)})` : "GST"}</span><span>{rupees(gst.gstAmount)}</span></p>}
       {lines && payable.length > 0 && <p className="drawer-subtotal"><span>{gst && gst.gstAmount > 0 ? "Final Pay" : discount > 0 ? "Total" : "Subtotal"}</span><strong>{rupees(finalTotal)}</strong></p>}
       <p className="drawer-note">{gst && gst.gstAmount > 0 ? "Includes GST. Confirmed at checkout." : "Final prices are confirmed at checkout."}</p>
       <div className="drawer-actions"><Link className="btn btn-outline" href="/cart" onClick={cart.closeDrawer}>View bag</Link>

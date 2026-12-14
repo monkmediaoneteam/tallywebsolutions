@@ -81,3 +81,40 @@ export function formatGstRate(ratePercent: number): string {
   const rounded = Math.round(ratePercent * 100) / 100;
   return `${rounded}%`;
 }
+
+/** A product's own GST rate (Admin > Products > GST rate), or null to use the store rate. Stored as facts._gst_rate. */
+export function productGstRate(facts: Record<string, unknown> | null | undefined): number | null {
+  const raw = facts?._gst_rate;
+  if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : null;
+}
+
+export type GstRateGroup = { ratePercent: number; taxablePaise: number; gstAmount: number };
+export type GstLinesBreakdown = GstBreakdown & {
+  /** Tax per rate. ratePercent above is that rate when every line shares it, and 0 when rates are mixed. */
+  rates: GstRateGroup[];
+  /** Each line's rate, by slug, for the order snapshot. */
+  lineRates: Record<string, number>;
+};
+
+/** GST for a cart whose products may have different rates: tax is worked out per rate, then added up. */
+export function calculateGstForLines(lines: { slug: string; taxablePaise: number; ratePercent: number }[], mode: GstSupplyMode = "intra"): GstLinesBreakdown {
+  const groups = new Map<number, number>();
+  const lineRates: Record<string, number> = {};
+  for (const l of lines) {
+    const rate = Number.isFinite(l.ratePercent) && l.ratePercent > 0 && l.ratePercent <= 100 ? Math.round(l.ratePercent * 100) / 100 : 0;
+    lineRates[l.slug] = rate;
+    const taxable = Number.isSafeInteger(l.taxablePaise) && l.taxablePaise > 0 ? l.taxablePaise : 0;
+    groups.set(rate, (groups.get(rate) ?? 0) + taxable);
+  }
+  const rates = [...groups.entries()].sort((a, b) => b[0] - a[0])
+    .map(([ratePercent, taxablePaise]) => ({ ratePercent, taxablePaise, gstAmount: Math.round((taxablePaise * ratePercent) / 100) }));
+  const taxablePaise = rates.reduce((s, r) => s + r.taxablePaise, 0);
+  const gstAmount = rates.reduce((s, r) => s + r.gstAmount, 0);
+  const charged = rates.filter((r) => r.taxablePaise > 0);
+  const ratePercent = charged.length === 1 ? charged[0].ratePercent : 0;
+  const cgst = mode === "inter" ? 0 : Math.floor(gstAmount / 2);
+  return { ratePercent, mode, taxablePaise, gstAmount, cgst, sgst: mode === "inter" ? 0 : gstAmount - cgst, igst: mode === "inter" ? gstAmount : 0,
+    total: taxablePaise + gstAmount, rates, lineRates };
+}
