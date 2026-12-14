@@ -15,7 +15,10 @@ export default function PricingSummary({ pricing, coupon, setCoupon, fallback, s
   return <>
     {showSubtotal && <div className="summary-line"><span>Subtotal</span><span>{rupees(pricing.subtotal)}</span></div>}
     {pricing && pricing.discount > 0 && pricing.applied.map((a) => <div className="summary-line applied-offer" key={a.id}><span><BadgePercent size={15} aria-hidden="true" />{a.code ? `Code ${a.code}` : a.name}</span><span>−{rupees(a.saving)}</span></div>)}
-    {gst && gst.gstAmount > 0 && (gst.mode === "inter" ? (
+    {gst && gst.gstAmount > 0 && !gst.ratePercent && gst.rates?.length ? gst.rates.filter((r) => r.gstAmount > 0).map((r) => gst.mode === "inter"
+      ? <div className="summary-line" key={r.ratePercent}><span>IGST ({formatGstRate(r.ratePercent)})</span><span>{rupees(r.gstAmount)}</span></div>
+      : <div className="summary-line" key={r.ratePercent}><span>CGST + SGST ({formatGstRate(r.ratePercent / 2)} + {formatGstRate(r.ratePercent / 2)})</span><span>{rupees(r.gstAmount)}</span></div>)
+    : gst && gst.gstAmount > 0 && (gst.mode === "inter" ? (
       <div className="summary-line"><span>IGST ({formatGstRate(gst.ratePercent)})</span><span>{rupees(gst.igst)}</span></div>
     ) : <>
       <div className="summary-line"><span>CGST ({formatGstRate(gst.ratePercent / 2)})</span><span>{rupees(gst.cgst)}</span></div>

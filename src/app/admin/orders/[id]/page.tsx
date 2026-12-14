@@ -19,7 +19,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const when = (t: string | null) => t ? new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—";
   return <AdminShell active="orders" title={`Order ${order.id.slice(0, 10)}…`} subtitle={`${st.text} · ${order.email}`}>
     <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Items (as purchased)</h2>
-      <ul className="grid gap-2 text-sm">{order.items.map((i) => <li key={i.slug} className="flex justify-between gap-4"><span>{i.title}{i.edition ? ` · ${i.edition}` : ""}</span>
+      <ul className="grid gap-2 text-sm">{order.items.map((i) => <li key={i.slug} className="flex justify-between gap-4"><span>{i.title}{i.edition ? ` · ${i.edition}` : ""}{typeof i.gst_rate === "number" ? <span className="text-ink-soft"> · GST {formatGstRate(i.gst_rate)}</span> : null}</span>
         <span>{"list_price" in i && typeof i.list_price === "number" && i.list_price > i.price ? <><s className="mr-2 text-ink-soft">{rupees(i.list_price)}</s>{rupees(i.price)}</> : rupees(i.price)}</span></li>)}</ul>
       <p className="mt-4 text-sm">
         Subtotal {rupees(order.subtotal)}
@@ -27,7 +27,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           order.gst_mode === "inter"
             ? ` · IGST (${formatGstRate(Number(order.gst_rate))}) ${rupees(order.igst || order.tax)}`
             : ` · CGST (${formatGstRate(Number(order.gst_rate) / 2)}) ${rupees(order.cgst ?? Math.floor(order.tax / 2))} · SGST (${formatGstRate(Number(order.gst_rate) / 2)}) ${rupees(order.sgst ?? order.tax - Math.floor(order.tax / 2))}`
-        ) : ` · Tax ${rupees(order.tax)}`}
+        ) : order.tax > 0 ? (order.gst_mode === "inter" ? ` · IGST ${rupees(order.igst || order.tax)} (rates per item above)` : ` · CGST ${rupees(order.cgst ?? Math.floor(order.tax / 2))} · SGST ${rupees(order.sgst ?? order.tax - Math.floor(order.tax / 2))} (rates per item above)`) : ""}
         {" · "}<strong>Total {rupees(order.total)}</strong>
       </p></section>
     <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Delivery</h2>

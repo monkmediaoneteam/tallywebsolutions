@@ -17,7 +17,7 @@ import { readLimitedBody, PublishingError } from "@/lib/submissions";
 import { normaliseCode, priceCart } from "@/lib/offers";
 import { cartLineContext, cartLines, customerHistory, loadOffers } from "@/lib/offer-data";
 import { getGstConfig } from "@/lib/site-settings";
-import { calculateGst } from "@/lib/gst";
+import { calculateGstForLines, productGstRate } from "@/lib/gst";
 
 export const runtime = "nodejs";
 type CheckoutOrder = Order & { checkout_hash: string; payment_url: string | null; is_dev: boolean };
@@ -184,20 +184,22 @@ export async function POST(req: Request) {
     const basePricing = priceCart(lines, offers, { now, code: coupon || null, customer });
     // The tax split is the store's GST setting (Admin > GST settings), never a customer choice.
     const supplyMode = gstConfig.mode;
-    const gst = calculateGst(basePricing.total, gstConfig.ratePercent, supplyMode);
+    // Each product is taxed at its own GST rate (blank on the product = the store rate).
+    const rateOf = new Map((books as Book[]).map((b) => [b.slug, productGstRate(b.facts) ?? gstConfig.ratePercent]));
+    const gst = calculateGstForLines(basePricing.lines.map((l) => ({ slug: l.slug, taxablePaise: l.price, ratePercent: rateOf.get(l.slug) ?? gstConfig.ratePercent })), supplyMode);
     const pricing = { ...basePricing, gst, total: gst.total };
     if (body.expectedTotal !== undefined && body.expectedTotal !== pricing.total)
       return NextResponse.json({ error: "Prices changed.", pricing }, { status: 409 });
     const items = books.flatMap((book, i): OrderItem[] => {
       const line = pricing.lines[i], inside = parts.get(book!.slug);
       if (!inside) return [{
-        slug: book!.slug, title: book!.title, price: line.price, discount: line.discount, list_price: book!.price_inr,
+        slug: book!.slug, title: book!.title, price: line.price, discount: line.discount, list_price: book!.price_inr, gst_rate: gst.lineRates[book!.slug] ?? 0,
         file_url: book!.file_url, file_format: book!.file_format, file_sha256: book!.file_sha256,
         edition: book!.edition || null,
       }];
       // A bundle is ONE line with its own price. It keeps a snapshot of the files it includes; the download builds one ZIP from them.
       return [{
-        slug: book!.slug, title: book!.title, price: line.price, discount: line.discount, list_price: book!.price_inr,
+        slug: book!.slug, title: book!.title, price: line.price, discount: line.discount, list_price: book!.price_inr, gst_rate: gst.lineRates[book!.slug] ?? 0,
         file_url: null, file_format: "ZIP", file_sha256: null, edition: null,
         includes: inside.map(p => ({ slug: p.slug, title: p.title, name: partFileName(p), file_url: p.file_url, file_format: p.file_format, file_sha256: p.file_sha256 })),
       }];
