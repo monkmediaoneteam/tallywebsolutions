@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { PricedCart } from "@/lib/offers";
-import type { GstBreakdown, GstSupplyMode } from "@/lib/gst";
+import type { GstBreakdown, GstRateGroup, GstSupplyMode } from "@/lib/gst";
 
-export type PricedCartWithGst = PricedCart & { gst?: GstBreakdown };
+export type PricedCartWithGst = PricedCart & { gst?: GstBreakdown & { rates?: GstRateGroup[] } };
 
 const COUPON_KEY = "ayurveda-book-store-coupon";
 

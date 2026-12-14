@@ -46,6 +46,30 @@ export async function POST(req: Request) {
       for (const path of ["/", "/admin/products", `/admin/products/${slug}`, `/products/${slug}`, "/search"]) revalidatePath(path);
       return NextResponse.json({ ok: true });
     }
+    // A cover image already hosted elsewhere: checked once that it is a real image, then shown straight from that address.
+    if (input.action === "link" && kind === "cover") {
+      const url = String(input.url ?? "").trim();
+      if (!isExternalFileUrl(url)) return reply("Paste a public https link to the image.", 400);
+      let fetched: Uint8Array;
+      try { fetched = await fetchExternalFile(url, MAX_UPLOAD_BYTES); }
+      catch (e) { return reply(`${e instanceof Error ? e.message : "The link could not be downloaded."} Check it opens the image itself in a private browser window.`, 400); }
+      try {
+        const image = await sharp(Buffer.from(fetched), { limitInputPixels: 40000000, animated: false }).metadata();
+        if (!image.width || !image.height || !["jpeg", "png", "webp", "avif", "gif"].includes(image.format ?? "")) throw new Error();
+      } catch { return reply("That link is not a JPEG, PNG, WebP, AVIF or GIF image.", 400); }
+      const book = await sql`select third_party, cover from books where slug=${slug}`;
+      if (!book.length) return reply("Product not found.", 404);
+      if (book[0].third_party) return reply("Developer submissions change images through their submission.", 409);
+      if (book[0].cover && !replace0) return reply(ALREADY_ATTACHED.cover, 409);
+      const before = replace0 ? await pathsBefore(booksDocs([slug])) : [];
+      await sql`with changed as (
+        update books set cover=${url}, facts=coalesce(facts, '{}'::jsonb) - '_cover_blob'
+        where slug=${slug} and not coalesce(third_party, false) returning slug
+      ) insert into events(order_id,type,payload) select null,'admin.book.cover_linked',jsonb_build_object('slug',slug,'url',${url}::text) from changed`;
+      if (before.length) await releaseQuietly(before);
+      for (const path of ["/", "/admin/products", `/admin/products/${slug}`, `/products/${slug}`, "/search"]) revalidatePath(path);
+      return NextResponse.json({ ok: true });
+    }
     const token = process.env.BLOB_READ_WRITE_TOKEN;
     if (!token) return reply("File storage is not set up yet. Connect a private Vercel Blob store to this project.", 503);
     const replace = input.replace === true;

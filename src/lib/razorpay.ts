@@ -139,7 +139,7 @@ export const promotionTotal = (order: RazorpayOrder) =>
   (order.promotions || []).reduce((sum, p) => sum + (Number.isSafeInteger(p.value) && p.value! > 0 ? p.value! : 0), 0);
 export type PaymentLink = {
   id: string; short_url: string; reference_id: string; status: string;
-  amount: number; amount_paid: number; currency: string;
+  amount: number; amount_paid: number; currency: string; order_id?: string | null;
   payments?: { payment_id?: string; id?: string; status?: string }[];
 };
 export type Payment = {

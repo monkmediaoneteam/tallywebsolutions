@@ -5,7 +5,7 @@ import { publicBook, visibleBook } from "@/components/book-data";
 import { priceCart } from "@/lib/offers";
 import { cartLineContext, cartLines, loadOffers } from "@/lib/offer-data";
 import { getGstConfig } from "@/lib/site-settings";
-import { calculateGst } from "@/lib/gst";
+import { calculateGstForLines, productGstRate } from "@/lib/gst";
 
 export const runtime = "nodejs";
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,100}$/;
@@ -29,7 +29,8 @@ export async function POST(req: Request) {
   const basePricing = forSale.length ? priceCart(await cartLines(forSale, now, context), offers, { now, code: (coupon as string | undefined) || null, customer: null }) : null;
   const mode = gstConfig.mode;
   const pricing = basePricing ? (() => {
-    const gst = calculateGst(basePricing.total, gstConfig.ratePercent, mode);
+    const rateOf = new Map(forSale.map((b) => [b.slug, productGstRate(b.facts) ?? gstConfig.ratePercent]));
+    const gst = calculateGstForLines(basePricing.lines.map((l) => ({ slug: l.slug, taxablePaise: l.price, ratePercent: rateOf.get(l.slug) ?? gstConfig.ratePercent })), mode);
     return { ...basePricing, gst, total: gst.total };
   })() : null;
   return NextResponse.json({ books, pricing }, { headers: { "cache-control": "no-store" } });

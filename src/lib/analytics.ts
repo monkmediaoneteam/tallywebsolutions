@@ -338,3 +338,30 @@ export async function exportOrders(from?: string | null, to?: string | null): Pr
   return (await run(`select o.id, o.name, o.email, o.phone, o.items, o.total, o.status, o.invoice_no, o.razorpay_payment_id, o.created_at, o.paid_at from orders o
     where ($1::date is null or (o.created_at >= ${LO(1)} and o.created_at < ${HI(2)})) order by o.created_at desc`, [a, b])) as unknown as ExportRow[];
 }
+
+// ---------- Payment outcomes: where every order started in the range ended up ----------
+// Same buckets as the Orders screen (orderState): "created" alone says nothing, so it is split by what happened.
+export type Outcomes = { started: number; reached: number; paid: number; awaiting: number; abandoned: number; failed: number; notReached: number; refunded: number; notDelivered: number };
+export async function getOutcomes(r: Range): Promise<Section<Outcomes>> {
+  return section(async () => {
+    const rows = await run(`
+      with o as (
+        select o.status, o.created_at,
+          (o.razorpay_order_id is not null or o.payment_url is not null) as has_payment,
+          exists (select 1 from events v where v.order_id = o.id and v.type = 'payment.attempt_failed') as attempt_failed
+        from orders o where ${REAL} and o.created_at >= ${LO(1)} and o.created_at < ${HI(2)})
+      select count(*)::int as started,
+        count(*) filter (where has_payment or status <> 'created')::int as reached,
+        count(*) filter (where status = 'fulfilled')::int as paid,
+        count(*) filter (where status = 'paid')::int as "notDelivered",
+        count(*) filter (where status = 'refunded')::int as refunded,
+        count(*) filter (where status = 'payment_failed' or (status = 'created' and attempt_failed))::int as failed,
+        count(*) filter (where status = 'created' and not attempt_failed and not has_payment)::int as "notReached",
+        count(*) filter (where status = 'created' and not attempt_failed and has_payment and created_at > now() - interval '1 hour')::int as awaiting,
+        count(*) filter (where status = 'created' and not attempt_failed and has_payment and created_at <= now() - interval '1 hour')::int as abandoned
+      from o`, [r.from, r.to]);
+    const x = rows[0] ?? {};
+    return { started: num(x.started), reached: num(x.reached), paid: num(x.paid), notDelivered: num(x.notDelivered), refunded: num(x.refunded),
+      failed: num(x.failed), notReached: num(x.notReached), awaiting: num(x.awaiting), abandoned: num(x.abandoned) };
+  });
+}
