@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { allowedFileHosts } from "@/lib/file-hosts";
 import crypto from "node:crypto";
 import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";
@@ -33,7 +34,7 @@ async function readSnapshot(fileUrl: string): Promise<Uint8Array> {
     return bytes;
   }
   const url = new URL(fileUrl);
-  const allowed = (process.env.BOOK_STORAGE_ALLOWED_HOSTS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  const allowed = allowedFileHosts();
   const privateBlob = /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname);
   if (url.protocol !== "https:" || url.username || url.password || url.port ||
       (!privateBlob && !allowed.includes(url.hostname.toLowerCase())) ||

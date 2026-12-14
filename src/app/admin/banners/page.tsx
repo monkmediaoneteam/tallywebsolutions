@@ -46,7 +46,7 @@ export default async function BannersPage({ searchParams }: { searchParams: Prom
           <label className="sr-only" htmlFor="banner-search">Search banners</label>
           <div className="relative min-w-0 max-w-sm flex-1">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-            <input id="banner-search" name="q" defaultValue={q} placeholder="Search banner name" className="field-input w-full pl-9" />
+            <input id="banner-search" name="q" defaultValue={q} placeholder="Search banner name" className="field-input w-full" style={{ paddingLeft: 36 }} />
           </div>
           <button className="btn btn-ghost" type="submit">Search</button>
           {(q || filter) && <a className="text-sm text-ink-soft underline" href="/admin/banners">Reset</a>}

@@ -9,6 +9,6 @@ export default function imageLoader({ src, width }: { src: string; width: number
   if (src.startsWith("https://res.cloudinary.com/")) {
     return optimizeCloudinaryUrl(src, targetWidth);
   }
-  if (!/^\/api\/(product|book)-cover\//.test(src)) return src;
+  if (!/^\/api\/((product|book)-cover|media)\//.test(src)) return src;
   return `${src}?w=${targetWidth}`;
 }

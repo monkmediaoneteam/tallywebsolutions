@@ -10,6 +10,8 @@ import { isAdmin } from "@/lib/admin-auth";
 import { checkOrigin } from "@/lib/reader-auth";
 import { readLimitedBody } from "@/lib/submissions";
 import { booksDocs, pathsBefore, releaseQuietly } from "@/lib/storage-admin";
+import { allowedFileHosts, isExternalFileUrl } from "@/lib/file-hosts";
+import { fileTypeFromName } from "@/lib/file-types";
 import { ALREADY_ATTACHED, MAX_UPLOAD_BYTES, SaleError, recordBookCover, recordBookFile } from "@/lib/admin-sale";
 
 export const runtime = "nodejs";
@@ -27,6 +29,24 @@ export async function POST(req: Request) {
     const slug = String(input?.slug ?? "");
     const kind = input?.kind;
     if (!SLUG.test(slug) || slug.length > 101 || (kind !== "pdf" && kind !== "cover")) return reply("Invalid upload request.", 400);
+    const replace0 = input.replace === true;
+    // A file already hosted elsewhere (Cloudinary raw upload, or a host in BOOK_STORAGE_ALLOWED_HOSTS): no Vercel Blob used.
+    if (input.action === "link" && kind === "pdf") {
+      const url = String(input.url ?? "").trim();
+      if (!isExternalFileUrl(url)) return reply(`Paste an https link from: ${allowedFileHosts().join(", ")}.`, 400);
+      const fileType = normaliseFileType(input.fileType) ?? fileTypeFromName(new URL(url).pathname);
+      if (!fileType) return reply(`Choose a file type: ${FILE_TYPE_LIST}.`, 400);
+      const res = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000) }).catch(() => null);
+      if (!res || !res.ok || !res.body) return reply("That link could not be downloaded. Check it opens in a private browser window.", 400);
+      const parts: Uint8Array[] = []; let total = 0; const r = res.body.getReader();
+      for (;;) { const { done, value } = await r.read(); if (done) break; total += value.byteLength; if (total > MAX_UPLOAD_BYTES) { await r.cancel(); return reply("Files can be at most 5 MB.", 413); } parts.push(value); }
+      const before = replace0 ? await pathsBefore(booksDocs([slug])) : [];
+      const name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
+      await recordBookFile(sql, { slug, url, bytes: Buffer.concat(parts), pathname: url, fileType, name, replace: replace0 });
+      if (before.length) await releaseQuietly(before);
+      for (const path of ["/", "/admin/products", `/admin/products/${slug}`, `/products/${slug}`, "/search"]) revalidatePath(path);
+      return NextResponse.json({ ok: true });
+    }
     const token = process.env.BLOB_READ_WRITE_TOKEN;
     if (!token) return reply("File storage is not set up yet. Connect a private Vercel Blob store to this project.", 503);
     const replace = input.replace === true;
