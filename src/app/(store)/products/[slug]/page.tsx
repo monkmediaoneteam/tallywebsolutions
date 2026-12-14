@@ -94,7 +94,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           </ul>
           <div className="buy-panel surface surface-lit">
             <Price book={view} size="page" />
-            {view.saleable && view.price > 0 && <GstPriceNote price={view.price} rate={view.gstRate} />}
+            <GstPriceNote price={view.saleable && view.price > 0 ? view.price : view.regular} rate={view.gstRate} />
             {view.offers.length > 0 && <ul className="offer-chips" aria-label="Offers">{view.offers.map((o) => <li key={o}><TicketPercent size={15} aria-hidden="true" />{o}</li>)}</ul>}
             <div className="buy-row"><BuyNow slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} />
               <AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={view.saleable} saveable={view.saveable} variant="page" /></div>

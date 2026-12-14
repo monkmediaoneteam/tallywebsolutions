@@ -43,7 +43,7 @@ export default function SearchBox() {
   }, [value]);
   const options: Option[] = result ? [
     ...result.books.map((b) => ({ key: `b-${b.slug}`, href: `/products/${encodeURIComponent(b.slug)}`, label: b.title, cover: b.cover,
-      detail: [b.authorship, b.saleable && b.price > 0 ? rupees(b.price) : null].filter(Boolean).join(" · ") })),
+      detail: [b.authorship, b.saleable && b.price > 0 ? rupees(b.price) : b.regular > 0 ? rupees(b.regular) : null].filter(Boolean).join(" · ") })),
     ...result.categories.map((c) => ({ key: `c-${c.slug}`, href: `/category/${c.slug}`, label: c.name, detail: "Category" })),
   ] : [];
   const expanded = open && options.length > 0;

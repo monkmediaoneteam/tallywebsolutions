@@ -23,7 +23,7 @@ export default function QuickView({ book, enabled }: { book: PublicBook; enabled
       <button type="button" className="round-btn qv-close" onClick={() => dialog.current?.close()} aria-label="Close quick view"><X size={18} aria-hidden="true" /></button>
       <div className="qv-grid"><div className="qv-cover"><Cover src={book.cover} title={book.title} sizes="260px" /></div>
         <div className="qv-info"><h2 id={`qv-${book.slug}`}>{book.title}</h2>{book.authorship && !isStoreOwned(book.authorship) && <p className="card-author">{book.authorship}</p>}
-          <Price book={book} size="page" />{book.saleable && book.price > 0 && <GstPriceNote price={book.price} rate={book.gstRate} />}{blurb && <p className="qv-blurb">{blurb}</p>}
+          <Price book={book} size="page" /><GstPriceNote price={book.saleable && book.price > 0 ? book.price : book.regular} rate={book.gstRate} />{blurb && <p className="qv-blurb">{blurb}</p>}
           <div className="qv-actions"><AddToCart slug={book.slug} title={book.title} enabled={enabled} saleable={book.saleable} saveable={book.saveable} />
             <WishlistButton slug={book.slug} title={book.title} variant="page" /></div>
           <Link className="text-link" href={`/products/${encodeURIComponent(book.slug)}`}>View full details</Link></div></div>

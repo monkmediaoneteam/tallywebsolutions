@@ -1,5 +1,7 @@
 import type { Book } from "@/lib/db";
 import { FILE_TYPE_KEYS, FILE_TYPES } from "@/lib/file-types";
+import type { GstConfig } from "@/lib/gst";
+import GstFields from "./GstFields";
 
 const input = "field-input mt-1";
 
@@ -8,7 +10,7 @@ const KEPT = ["authorship", "author_slug", "publisher", "language", "edition", "
 
 // The details form on a product's edit page. Each setting has one home: discounts on the Offers screen,
 // visibility and "Put on sale" in the Status card, the file and cover image in the Files card.
-export default function ProductForm({ book, categories }: { book: Book; categories: { slug: string; name: string }[] }) {
+export default function ProductForm({ book, categories, gst }: { book: Book; categories: { slug: string; name: string }[]; gst: GstConfig }) {
   const field = (name: keyof Book | string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
     <label className="text-sm">{label}<input name={name} className={input} defaultValue={String((book as Record<string, unknown>)[name] ?? "")} {...props} /></label>;
   return <section className="rounded-xl border border-line bg-white p-5" aria-labelledby="details-heading">
@@ -23,8 +25,7 @@ export default function ProductForm({ book, categories }: { book: Book; categori
       <label className="text-sm">Category<select name="category_slug" className={input} defaultValue={book.category_slug ?? ""}><option value="">None</option>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></label>
       <label className="text-sm">File type<select name="file_format" className={input} defaultValue={book.file_format ?? "PDF"}>{FILE_TYPE_KEYS.map((key) => <option key={key} value={key.toUpperCase()}>{FILE_TYPES[key].label}</option>)}</select></label>
       {field("price_inr", "Regular price (₹)", { required: true, inputMode: "decimal", defaultValue: (book.price_inr / 100).toFixed(2) })}
-      <label className="text-sm">GST rate (%)<input name="gst_rate" inputMode="decimal" className={input} placeholder="Store rate" defaultValue={book.facts?._gst_rate ?? ""} />
-        <span className="mt-1 block text-xs text-ink-soft">Leave blank to use the store rate from GST settings. 0 means no GST on this product.</span></label>
+      <GstFields rate={String(book.facts?._gst_rate ?? "")} mode={String(book.facts?._gst_mode ?? "")} storeRate={gst.ratePercent} storeMode={gst.mode} />
       <label className="text-sm">Launch date (optional)<input name="release_date" type="date" min="2000-01-01" className={input} defaultValue={book.release_date ? new Date(book.release_date).toISOString().slice(0, 10) : ""} />
         <span className="mt-1 block text-xs text-ink-soft">A future date shows the product as Coming soon.</span></label>
       <label className="text-sm sm:col-span-2">Short description<textarea name="description" rows={3} className={input} defaultValue={book.description ?? ""} /></label>

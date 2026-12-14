@@ -8,7 +8,7 @@ import { rupees } from "@/lib/money";
 
 export const RECENT_KEY = "ayurveda-book-store-recent";
 export function pushRecent(list: string[], slug: string) { return [slug, ...list.filter((s) => s !== slug)].slice(0, 12); }
-type Item = { slug: string; title: string; cover: string | null; price: number; saleable: boolean };
+type Item = { slug: string; title: string; cover: string | null; price: number; regular: number; saleable: boolean };
 
 export default function RecentlyViewed({ current }: { current: string }) {
   const [items, setItems] = useState<Item[]>([]);
@@ -25,5 +25,5 @@ export default function RecentlyViewed({ current }: { current: string }) {
   if (!items.length) return null;
   return <div className="section"><Carousel title="Recently viewed">{items.map((b) => <Link key={b.slug} href={`/products/${encodeURIComponent(b.slug)}`} className="product-card recent-card">
     <span className="card-cover"><Cover src={b.cover} title={b.title} sizes="160px" /></span>
-    <span className="card-body"><span className="recent-title">{b.title}</span>{b.saleable && b.price > 0 && <strong>{rupees(b.price)}</strong>}</span></Link>)}</Carousel></div>;
+    <span className="card-body"><span className="recent-title">{b.title}</span>{(b.saleable && b.price > 0 ? b.price : b.regular) > 0 && <strong>{rupees(b.saleable && b.price > 0 ? b.price : b.regular)}</strong>}</span></Link>)}</Carousel></div>;
 }

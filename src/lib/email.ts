@@ -1,3 +1,4 @@
+import { gstTaxRows } from "./gst";
 import { orderSavings, rupees } from "./money";
 import type { Order } from "./db";
 import { env } from "./env";
@@ -108,14 +109,11 @@ export function confirmationPayload(order: Order, siteUrl: string): EmailPayload
     )
     .join("");
 
-  const rate = Number(order.gst_rate ?? 0);
+  const cell = `padding:8px 0;font-size:14px;color:${BRAND.soft};`;
+  const money = `padding:8px 0;font-family:'Courier New',monospace;font-size:14px;color:${BRAND.soft};`;
   const taxRow = order.tax
-    ? (order.gst_mode === "inter"
-      ? `<tr><td style="padding:8px 0;font-size:14px;color:${BRAND.soft};">Subtotal</td><td align="right" style="padding:8px 0;font-family:'Courier New',monospace;font-size:14px;color:${BRAND.soft};">${rupees(order.subtotal)}</td></tr>
-         <tr><td style="padding:8px 0;font-size:14px;color:${BRAND.soft};">IGST${rate > 0 ? ` (${rate}%)` : ""}</td><td align="right" style="padding:8px 0;font-family:'Courier New',monospace;font-size:14px;color:${BRAND.soft};">${rupees(order.igst || order.tax)}</td></tr>`
-      : `<tr><td style="padding:8px 0;font-size:14px;color:${BRAND.soft};">Subtotal</td><td align="right" style="padding:8px 0;font-family:'Courier New',monospace;font-size:14px;color:${BRAND.soft};">${rupees(order.subtotal)}</td></tr>
-         <tr><td style="padding:8px 0;font-size:14px;color:${BRAND.soft};">CGST${rate > 0 ? ` (${rate / 2}%)` : ""}</td><td align="right" style="padding:8px 0;font-family:'Courier New',monospace;font-size:14px;color:${BRAND.soft};">${rupees(order.cgst ?? Math.floor(order.tax / 2))}</td></tr>
-         <tr><td style="padding:8px 0;font-size:14px;color:${BRAND.soft};">SGST${rate > 0 ? ` (${rate / 2}%)` : ""}</td><td align="right" style="padding:8px 0;font-family:'Courier New',monospace;font-size:14px;color:${BRAND.soft};">${rupees(order.sgst ?? order.tax - Math.floor(order.tax / 2))}</td></tr>`)
+    ? `<tr><td style="${cell}">Subtotal</td><td align="right" style="${money}">${rupees(order.subtotal)}</td></tr>`
+      + gstTaxRows(order).map((r) => `<tr><td style="${cell}">${r.label}</td><td align="right" style="${money}">${rupees(r.amount)}</td></tr>`).join("")
     : "";
 
   return {

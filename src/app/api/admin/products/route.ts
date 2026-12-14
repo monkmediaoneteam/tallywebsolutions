@@ -216,7 +216,9 @@ export async function POST(req: Request) {
 
       const gstRaw = textField(form.get('gst_rate'), 10).replace(/%$/, '').trim();
       if (gstRaw && !(/^\d+(\.\d{1,2})?$/.test(gstRaw) && Number(gstRaw) <= 100)) throw new PublishingError('GST rate must be a number from 0 to 100, or blank for the store rate.');
-      const gstFact = gstRaw ? { _gst_rate: String(Number(gstRaw)) } : {};
+      const gstModeRaw = textField(form.get('gst_mode'), 10);
+      if (gstModeRaw && gstModeRaw !== 'intra' && gstModeRaw !== 'inter') throw new PublishingError('Supply type must be intra-state, inter-state or the store default.');
+      const gstFact = { ...(gstRaw ? { _gst_rate: String(Number(gstRaw)) } : {}), ...(gstModeRaw ? { _gst_mode: gstModeRaw } : {}) };
 
       const rows = await sql`with changed as (
         update books set
@@ -229,7 +231,7 @@ export async function POST(req: Request) {
           facts            = (
             select coalesce(jsonb_object_agg(k, v), '{}'::jsonb)
             from jsonb_each(coalesce(books.facts, '{}'::jsonb)) as t(k, v)
-            where left(k,1) = '_' and k <> '_gst_rate'
+            where left(k,1) = '_' and k not in ('_gst_rate', '_gst_mode')
           ) || ${JSON.stringify(facts)}::jsonb || ${JSON.stringify(gstFact)}::jsonb,
           authorship       = ${authorship || null},
           price_inr        = ${pricePaise},
