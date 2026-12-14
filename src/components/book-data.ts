@@ -25,8 +25,8 @@ export type PublicBook = Pick<ReadingBook,
 const day = (value: unknown) => value == null ? null : value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
 
 // Only public bibliographic and price fields cross the client boundary, never file URLs.
-// Coming soon: given a future launch date and not on sale. A product that can be bought is never Coming soon, whatever its date says;
-// one that is unfinished but has no launch date shows as Not yet on sale instead.
+// Coming soon: shown in the store but not on sale yet (no price, no file, or not released). A product that can be bought
+// is never Coming soon, whatever its launch date says. Hide a product with Remove from store to keep it out entirely.
 export function publicBook(book: ReadingBook, now: Date = new Date()): PublicBook {
   const { slug, title, subtitle, description, authorship, cover, price_inr,
     file_format, pages, year, subject, language, edition, author_slug, isbn } = book;
@@ -37,5 +37,5 @@ export function publicBook(book: ReadingBook, now: Date = new Date()): PublicBoo
     highlights: Array.isArray(book.highlights) ? book.highlights : [],
     saleable: isSaleable(book), saveable: visibleBook(book),
     category_slug: book.category_slug ?? null, release_date: release,
-    ...currentPrice(book, now), comingSoon: !isSaleable(book) && !!release && release > now.toISOString().slice(0, 10), bundle: isBundle(book), gstRate: productGstRate(book.facts), offers: [] };
+    ...currentPrice(book, now), comingSoon: !isSaleable(book) && !isBundle(book), bundle: isBundle(book), gstRate: productGstRate(book.facts), offers: [] };
 }
