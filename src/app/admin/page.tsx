@@ -6,7 +6,7 @@ import AdminShell from "@/components/AdminShell";
 import Chart from "@/components/admin/Chart";
 import StatCard from "@/components/admin/StatCard";
 import { checkoutProblems, deploymentInfo, paymentWarnings } from "@/lib/razorpay";
-import { syncPendingPayments, emailLabel } from "@/lib/payment-sync";
+import { syncPendingPayments, emailLabel, orderState } from "@/lib/payment-sync";
 import { demoCount } from "@/lib/demo-store";
 import { getAdminContent } from "@/lib/content";
 import { mergeSections, sectionKeyOf } from "@/lib/banner-sections";
@@ -29,7 +29,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   // One round of parallel queries instead of six in a row: each query to the database costs a network round trip.
   const [ordersRows, totalsRows, convRows, downloadRows, eventRows, healthRows, modules] = await Promise.all([
-    sql`select o.id, o.name, o.email, o.phone, o.total, o.status, o.created_at, o.paid_at, o.items, e.state as email_state, e.sent_at as email_sent_at from orders o left join email_delivery e on e.order_id = o.id where not o.is_dev order by o.created_at desc limit 100`,
+    sql`select o.id, o.name, o.email, o.phone, o.total, o.status, o.created_at, o.paid_at, o.items, e.state as email_state, e.sent_at as email_sent_at,
+      (o.razorpay_order_id is not null or o.payment_url is not null) as has_payment,
+      exists (select 1 from events v where v.order_id = o.id and v.type = 'payment.attempt_failed') as attempt_failed from orders o left join email_delivery e on e.order_id = o.id where not o.is_dev order by o.created_at desc limit 100`,
     sql`select coalesce(sum(total),0)::int as revenue, count(*)::int as units from orders where status in ('paid','fulfilled') and not is_dev`,
     sql`select count(*)::int as started from orders where not is_dev`,
     sql`select book_slug, sum(count)::int as total_downloads, count(*)::int as active_orders from downloads group by book_slug order by total_downloads desc`,
@@ -44,7 +46,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     (select count(*)::int from events where type='download.failed' and created_at>now()-interval '1 day') download_errors`,
     getAdminContent("modules").catch(() => []),
   ]);
-  const orders = ordersRows as { id: string; name: string | null; email: string; phone: string | null; total: number; status: string; created_at: string; paid_at: string | null; items: { title: string }[]; email_state: string | null; email_sent_at: string | null }[];
+  const orders = ordersRows as { id: string; name: string | null; email: string; phone: string | null; total: number; status: string; created_at: string; paid_at: string | null; items: { title: string }[]; email_state: string | null; email_sent_at: string | null; has_payment: boolean; attempt_failed: boolean }[];
   const [totals] = totalsRows as { revenue: number; units: number }[];
   const [conv] = convRows as { started: number }[];
   const downloadStats = downloadRows as { book_slug: string; total_downloads: number; active_orders: number }[];
@@ -193,8 +195,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   <td className="text-ink-soft">{o.email}{o.phone && <><br /><span className="font-mono text-xs">{o.phone}</span></>}</td>
                   <td className="max-w-[220px] truncate">{o.items?.[0]?.title ?? "—"}</td>
                   <td className="font-mono whitespace-nowrap tabular-nums">{rupees(o.total)}</td>
-                  <td><span className={`am-pill ${paid(o) ? "good" : o.status === "payment_failed" ? "bad" : "neutral"}`}>{o.status.replace(/_/g, " ")}</span></td>
-                  <td>{o.email_state ? <span className={`am-pill ${emailLabel[o.email_state]?.tone ?? "neutral"}`} title={o.email_sent_at ? `Sent ${new Date(o.email_sent_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}` : undefined}>{emailLabel[o.email_state]?.text ?? o.email_state}</span> : <span className="text-ink-mute">{paid(o) ? "Not queued" : "—"}</span>}</td>
+                  <td>{(() => { const st = orderState(o); return <span className={`am-pill ${st.tone}`} title={st.hint}>{st.text}</span>; })()}</td>
+                  <td>{o.email_state ? <span className={`am-pill ${emailLabel[o.email_state]?.tone ?? "neutral"}`} title={o.email_sent_at ? `Sent ${new Date(o.email_sent_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}` : undefined}>{emailLabel[o.email_state]?.text ?? o.email_state}</span> : <span className="text-ink-mute">{paid(o) ? "Not queued" : "Not due (unpaid)"}</span>}</td>
                   <td className="text-ink-soft whitespace-nowrap">{new Date(o.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
                 </tr>
               ))}
