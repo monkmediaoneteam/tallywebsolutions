@@ -4,7 +4,7 @@ import Link from "next/link";
 import { isAdmin } from "@/lib/admin-auth";
 import { sql, getBook } from "@/lib/db";
 import { contentSections, ensureBundleRows, getAdminContent, type ContentSection } from "@/lib/content";
-import { bundleConfig, liveParts, type BundleCollection } from "@/lib/bundles";
+import { bundleConfig, liveParts, titleKey, type BundleCollection } from "@/lib/bundles";
 import type { Book } from "@/lib/db";
 import { currentPrice } from "@/lib/money";
 import ActionForm from "@/components/ActionForm";
@@ -48,11 +48,12 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
     const priced = new Map(await Promise.all(shown.map(async (r) => [String(r.slug), await getBook(String(r.slug))] as const)));
     // The store sells only the TDLs in a bundle that are on sale themselves; the rest are listed here so the gap is visible.
     const memberSlugs = [...new Set(shown.flatMap((r) => Array.isArray(r.book_slugs) ? r.book_slugs as string[] : []))];
-    const pool = memberSlugs.length ? await sql`select * from books where slug = any(${memberSlugs})` as Book[] : [];
+    const pool = memberSlugs.length ? await sql`select * from books where slug = any(${memberSlugs}) or regexp_replace(lower(title), '[^a-z0-9]', '', 'g') in (select regexp_replace(lower(title), '[^a-z0-9]', '', 'g') from books where slug = any(${memberSlugs}))` as Book[] : [];
     const titleOf = new Map(pool.map((b) => [b.slug, b.title]));
     const notLive = new Map(shown.map((r) => { const all = Array.isArray(r.book_slugs) ? r.book_slugs as string[] : [];
-      const live = new Set(liveParts(r as unknown as BundleCollection, pool).map((b) => b.slug));
-      return [String(r.slug), all.filter((s) => !live.has(s)).map((s) => titleOf.get(s) ?? `${s} (deleted)`)] as const; }));
+      const parts = liveParts(r as unknown as BundleCollection, pool);
+      const live = new Set(parts.map((b) => b.slug)), liveTitles = new Set(parts.map((b) => titleKey(b.title)));
+      return [String(r.slug), all.filter((s) => !live.has(s) && !liveTitles.has(titleKey(titleOf.get(s) ?? ""))).map((s) => titleOf.get(s) ?? `${s} (deleted)`)] as const; }));
     const inr = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", paise % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`;
     const href = (n: number) => `/admin/platform/collections?${new URLSearchParams({ ...(needle ? { q: needle } : {}), ...(n > 1 ? { page: String(n) } : {}) })}`;
     return <section>

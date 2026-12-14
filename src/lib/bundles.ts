@@ -36,10 +36,21 @@ export function bundlePrice(total: number, percent: number, fixed: number | null
 }
 
 /** The products inside a bundle that can be bought today, in the bundle's order. A bundle never contains another bundle. */
+// A TDL saved in a bundle under an old or duplicate web address is matched to the product on sale with the same name
+// (ignoring case, spaces and punctuation: "Auto E-mail" = "Auto Email"), so a re-created product does not drop out of its bundles.
+export const titleKey = (title: string) => title.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function liveParts(collection: BundleCollection, pool: Book[]): Book[] {
+  const ok = (b: Book | undefined): b is Book => !!b && !isBundle(b) && b.facts?._demo !== "true" && saleable(b);
   const bySlug = new Map(pool.map((b) => [b.slug, b]));
-  return (Array.isArray(collection.book_slugs) ? collection.book_slugs : []).map((s) => bySlug.get(s))
-    .filter((b): b is Book => !!b && !isBundle(b) && b.facts?._demo !== "true" && saleable(b));
+  const byTitle = new Map<string, Book>();
+  for (const b of pool) if (ok(b) && !byTitle.has(titleKey(b.title))) byTitle.set(titleKey(b.title), b);
+  const seen = new Set<string>();
+  return (Array.isArray(collection.book_slugs) ? collection.book_slugs : []).flatMap((s) => {
+    const own = bySlug.get(s);
+    const part = ok(own) ? own : own ? byTitle.get(titleKey((own as Book).title)) : undefined;
+    if (!part || seen.has(part.slug)) return [];
+    seen.add(part.slug); return [part];
+  });
 }
 
 /** The name a product's file has inside the bundle's ZIP: the uploaded file's own name, else "<title>.<type>". */

@@ -57,3 +57,16 @@ assert.equal(overlayBundle(anchor, undefined, pool, now).active, false, 'collect
 assert.equal(overlayBundle(anchor, coll, pool, now, 0).sale_price_inr, null, 'no percent, no strike-through');
 
 console.log('Bundle checks passed: price, splitting, live collection, hidden states.');
+
+// A TDL saved under an old or duplicate address falls back to the on-sale product with the same name.
+{
+  const live = { slug: 'auto-email-facility-module', title: 'Auto Email Facility Module', active: true, price_inr: 35000, file_url: 'https://x/y.tdl', release_approved: true, scan_status: 'clean', facts: {} };
+  const old = { ...live, slug: 'auto-e-mail-facility-module', title: 'Auto E-mail Facility Module', file_url: null };
+  const other = { ...live, slug: 'task-reminder', title: 'Task Reminder' };
+  const parts = liveParts({ book_slugs: ['auto-e-mail-facility-module', 'task-reminder'] }, [old, live, other]);
+  assert.deepEqual(parts.map((b) => b.slug), ['auto-email-facility-module', 'task-reminder'], 'old address resolves to the live product by name');
+  const twice = liveParts({ book_slugs: ['auto-e-mail-facility-module', 'auto-email-facility-module'] }, [old, live]);
+  assert.equal(twice.length, 1, 'the same product is not counted twice');
+  assert.equal(liveParts({ book_slugs: ['auto-e-mail-facility-module'] }, [old]).length, 0, 'no live twin, still left out');
+}
+console.log('bundle name fallback: ok');
