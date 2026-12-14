@@ -32,3 +32,19 @@ export const emailLabel: Record<string, { text: string; tone: "good" | "bad" | "
   manual: { text: "Email failed", tone: "bad" },
   cancelled: { text: "Email cancelled", tone: "neutral" },
 };
+
+/** What an order's state means for the shop owner. "created" alone says nothing, so it is split by what happened. */
+export type OrderStateInput = { status: string; created_at: string; has_payment?: boolean | null; attempt_failed?: boolean | null; email_state?: string | null };
+export function orderState(o: OrderStateInput): { text: string; tone: "good" | "bad" | "neutral"; hint: string } {
+  const ageMin = (Date.now() - new Date(o.created_at).getTime()) / 60000;
+  switch (o.status) {
+    case "fulfilled": return { text: "Paid", tone: "good", hint: "Payment received; download unlocked." };
+    case "paid": return { text: "Paid, not delivered", tone: "bad", hint: "Payment received but the download was not unlocked. Use Delivery recovery." };
+    case "refunded": return { text: "Refunded", tone: "neutral", hint: "Payment refunded; download access removed." };
+    case "payment_failed": return { text: "Payment failed", tone: "bad", hint: "The Razorpay payment link expired or was cancelled without a payment." };
+  }
+  if (o.attempt_failed) return { text: "Payment failed", tone: "bad", hint: "The customer tried to pay but Razorpay declined it (card, UPI or bank). No money was taken." };
+  if (!o.has_payment) return { text: "Didn't reach payment", tone: "neutral", hint: "Checkout form was submitted but Razorpay's payment page never opened." };
+  if (ageMin < 60) return { text: "Awaiting payment", tone: "neutral", hint: "On Razorpay's payment page; not paid yet." };
+  return { text: "Abandoned", tone: "neutral", hint: "Opened Razorpay's payment page but left without paying." };
+}

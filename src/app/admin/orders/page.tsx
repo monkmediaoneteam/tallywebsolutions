@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/admin-auth";
 import { listOrders, parseOrderFilter } from "@/lib/admin-orders";
 import { rupees } from "@/lib/money";
 import AdminShell from "@/components/AdminShell";
-import { syncPendingPayments, emailLabel } from "@/lib/payment-sync";
+import { syncPendingPayments, emailLabel, orderState } from "@/lib/payment-sync";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Orders", robots: { index: false, follow: false } };
@@ -33,8 +33,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
         <td className="p-3"><Link className="underline" href={`/admin/orders/${encodeURIComponent(o.id)}`}>{o.id.slice(0, 10)}…</Link></td>
         <td className="p-3">{o.name || "—"}<br /><span className="text-ink-soft">{o.email}</span></td>
         <td className="p-3">{o.items.map((i) => i.title).join(", ")}</td>
-        <td className="p-3">{rupees(o.total)}</td><td className="p-3">{o.status.replace("_", " ")}</td>
-        <td className="p-3">{o.email_state ? <span className={`am-pill ${emailLabel[o.email_state]?.tone ?? "neutral"}`}>{emailLabel[o.email_state]?.text ?? o.email_state}</span> : <span className="text-ink-mute">—</span>}</td>
+        <td className="p-3">{rupees(o.total)}</td><td className="p-3">{(() => { const st = orderState(o); return <span className={`am-pill ${st.tone}`} title={st.hint}>{st.text}</span>; })()}</td>
+        <td className="p-3">{o.email_state ? <span className={`am-pill ${emailLabel[o.email_state]?.tone ?? "neutral"}`}>{emailLabel[o.email_state]?.text ?? o.email_state}</span> : <span className="text-ink-mute">{o.status === "fulfilled" || o.status === "paid" ? "Not queued" : "Not due (unpaid)"}</span>}</td>
         <td className="p-3">{new Date(o.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td></tr>)}</tbody>
     </table>{!rows.length && <p className="p-6 text-sm">No orders match these filters.</p>}</div>
     <nav className="mt-4 flex gap-3 text-sm" aria-label="Pages">{filter.page > 1 && <Link href={href(filter.page - 1)}>Previous</Link>}

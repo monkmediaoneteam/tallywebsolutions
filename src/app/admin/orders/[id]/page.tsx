@@ -4,6 +4,7 @@ import { getOrder, sql } from "@/lib/db";
 import { rupees } from "@/lib/money";
 import { formatGstRate } from "@/lib/gst";
 import AdminShell from "@/components/AdminShell";
+import { orderState } from "@/lib/payment-sync";
 
 export const dynamic = "force-dynamic";
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -13,8 +14,10 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const events = await sql`select type, created_at::text from events where order_id=${order.id} order by created_at desc limit 50` as { type: string; created_at: string }[];
   const [mail] = await sql`select state, attempts, last_error, provider_id, sent_at::text, first_attempt_at::text, next_attempt_at::text from email_delivery where order_id=${order.id}` as { state: string; attempts: number; last_error: string | null; provider_id: string | null; sent_at: string | null; first_attempt_at: string | null; next_attempt_at: string | null }[];
   const downloads = await sql`select book_slug, count from downloads where order_id=${order.id}` as { book_slug: string; count: number }[];
+  const failedAttempts = events.filter((e) => e.type === "payment.attempt_failed").length;
+  const st = orderState({ ...order, has_payment: !!(order.razorpay_order_id || order.razorpay_link_id), attempt_failed: failedAttempts > 0 });
   const when = (t: string | null) => t ? new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—";
-  return <AdminShell active="orders" title={`Order ${order.id.slice(0, 10)}…`} subtitle={`${order.status.replace("_", " ")} · ${order.email}`}>
+  return <AdminShell active="orders" title={`Order ${order.id.slice(0, 10)}…`} subtitle={`${st.text} · ${order.email}`}>
     <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Items (as purchased)</h2>
       <ul className="grid gap-2 text-sm">{order.items.map((i) => <li key={i.slug} className="flex justify-between gap-4"><span>{i.title}{i.edition ? ` · ${i.edition}` : ""}</span>
         <span>{"list_price" in i && typeof i.list_price === "number" && i.list_price > i.price ? <><s className="mr-2 text-ink-soft">{rupees(i.list_price)}</s>{rupees(i.price)}</> : rupees(i.price)}</span></li>)}</ul>
@@ -29,7 +32,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       </p></section>
     <section className="mb-8 rounded-lg border border-line bg-white p-5"><h2 className="mb-3 font-semibold">Delivery</h2>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-        <div><dt className="text-ink-soft">Payment</dt><dd>{order.status === "created" ? "Not confirmed by Razorpay yet" : order.status.replace("_", " ")}{order.paid_at ? ` · ${when(order.paid_at)}` : ""}{order.razorpay_payment_id ? <span className="font-mono text-xs"> · {order.razorpay_payment_id}</span> : null}</dd></div>
+        <div><dt className="text-ink-soft">Payment</dt><dd><span className={`am-pill ${st.tone}`}>{st.text}</span> {st.hint}{failedAttempts > 1 ? ` (${failedAttempts} declined attempts)` : ""}{order.paid_at ? ` · ${when(order.paid_at)}` : ""}{order.razorpay_payment_id ? <span className="font-mono text-xs"> · {order.razorpay_payment_id}</span> : null}</dd></div>
         <div><dt className="text-ink-soft">Download email</dt><dd>{!mail ? (order.status === "fulfilled" ? "Not queued (use Delivery recovery)" : "Sent after payment is confirmed")
           : mail.state === "sent" ? <>Sent {when(mail.sent_at)}{mail.provider_id ? <span className="font-mono text-xs"> · Resend id {mail.provider_id}</span> : null}</>
           : mail.state === "manual" ? <span style={{ color: "var(--danger)" }}>Failed after {mail.attempts} {mail.attempts === 1 ? "try" : "tries"}{mail.last_error ? `: ${mail.last_error}` : ""}. Resend it from Delivery recovery.</span>

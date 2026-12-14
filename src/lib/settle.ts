@@ -2,6 +2,17 @@ import { sql, type Order } from "./db";
 import { fetchPaymentLink, findPaymentLink, validateLink, fetchOrderPayments, findRazorpayOrder, validateMagicOrder } from "./razorpay";
 import { fulfilOrder } from "./fulfil";
 
+// A declined card or UPI attempt leaves the order unpaid but is worth showing: record it once per payment.
+async function noteFailedAttempts(orderId: string, razorpayOrderId: string | null | undefined) {
+  if (!razorpayOrderId?.startsWith("order_")) return;
+  const payments = await fetchOrderPayments(razorpayOrderId).catch(() => []);
+  for (const p of payments.filter(p => p.status === "failed")) await sql`
+    insert into events (order_id, type, payload)
+    select ${orderId}, 'payment.attempt_failed', ${JSON.stringify({ payment_id: p.id })}::jsonb
+    where not exists (select 1 from events where order_id = ${orderId} and type = 'payment.attempt_failed' and payload->>'payment_id' = ${p.id})
+  `;
+}
+
 // Let callers distinguish provider failures from orders that remain unpaid.
 export async function settleFromRazorpay(order: Order): Promise<boolean> {
   if (order.status === "refunded") return false;
@@ -48,9 +59,12 @@ export async function settleFromRazorpay(order: Order): Promise<boolean> {
     if (link.status === "paid") return fulfilOrder(ref, order.razorpay_payment_id || null);
     if (link.status === "cancelled" || link.status === "expired")
       await sql`update orders set status = 'payment_failed' where id = ${order.id} and status = 'created'`;
+    await noteFailedAttempts(order.id, link.order_id);
     return false;
   }
   const payments = await fetchOrderPayments(ref);
   const paid = payments.find(p => p.status === "captured" || p.status === "refunded");
-  return paid ? fulfilOrder(ref, paid.id) : false;
+  if (paid) return fulfilOrder(ref, paid.id);
+  await noteFailedAttempts(order.id, ref);
+  return false;
 }
