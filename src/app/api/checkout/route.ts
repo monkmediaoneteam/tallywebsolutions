@@ -7,7 +7,7 @@ import { partFileName } from "@/lib/bundles";
 import { bundleParts } from "@/lib/bundle-data";
 import { checkoutConfiguration, createMagicOrder, createPaymentLink, PaymentLinkCreationRejected } from "@/lib/razorpay";
 import { STORE } from "@/lib/store";
-import { allowedFileHosts } from "@/lib/file-hosts";
+import { isExternalFileUrl } from "@/lib/file-hosts";
 import { fulfilOrder } from "@/lib/fulfil";
 import { isSaleable } from "@/lib/catalogue";
 import { canAccessOrder, getReader, grantGuestOrder, checkOrigin } from "@/lib/reader-auth";
@@ -173,9 +173,8 @@ export async function POST(req: Request) {
         } else {
           const url = new URL(book.file_url);
           const privateBlob = /^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/.test(url.hostname);
-          const allowed = allowedFileHosts();
           if (url.protocol !== "https:" || url.username || url.password || url.port ||
-              (privateBlob ? !env("BLOB_READ_WRITE_TOKEN") : !allowed.includes(url.hostname.toLowerCase())))
+              (privateBlob ? !env("BLOB_READ_WRITE_TOKEN") : !isExternalFileUrl(url.href)))
             return reply("Purchased file storage is not configured.", 503);
         }
       }

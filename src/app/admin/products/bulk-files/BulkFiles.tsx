@@ -59,7 +59,7 @@ export default function BulkFiles({ books }: { books: Book[] }) {
     } catch { setNote("That file could not be read as a zip."); }
   }
 
-  // Files already on Cloudinary: one link per line, matched by file name like the zip. Nothing goes to Vercel Blob.
+  // Files already hosted elsewhere: one direct link per line, matched by file name like the zip. Nothing goes to Vercel Blob.
   function loadLinks() {
     setNote(""); setRows([]);
     const found: Row[] = []; const skipped: string[] = [];
@@ -134,11 +134,11 @@ export default function BulkFiles({ books }: { books: Book[] }) {
         <input type="file" accept=".zip,application/zip" className="field-input" disabled={running} onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); }} /></label>
       <p className="mt-2 text-xs text-ink-soft">Each file is matched to a product by its name, ignoring the ending (.tdl, .tcp, .zip). A file with no product creates a new one. TDL, TCP, ZIP, PDF, EPUB and TXT up to 5 MB. Folders inside the zip are ignored.</p>
       <div className="mt-5 border-t border-line pt-4">
-        <label className="grid gap-2 text-sm"><span className="font-medium">Or paste Cloudinary file links, one per line</span>
+        <label className="grid gap-2 text-sm"><span className="font-medium">Or paste direct file links, one per line</span>
           <textarea className="field-input min-h-28" value={links} disabled={running} onChange={(e) => setLinks(e.target.value)}
-            placeholder="https://res.cloudinary.com/your-cloud/raw/upload/v123/Product_Name.tdl" /></label>
+            placeholder="https://your-file-host/Product_Name.tdl" /></label>
         <button type="button" className="btn btn-ghost mt-2" disabled={running || !links.trim()} onClick={loadLinks}>Match links to products</button>
-        <p className="mt-2 text-xs text-ink-soft">Uses no Vercel storage. Upload files to Cloudinary as raw files first. Underscores in file names count as spaces when matching.</p>
+        <p className="mt-2 text-xs text-ink-soft">Uses no Vercel storage. Each link must download the file itself, not open a page. Underscores in file names count as spaces when matching.</p>
       </div>
       {note && <p className="mt-3 text-sm text-ink-soft" role="status">{note}</p>}
     </div>
@@ -149,7 +149,7 @@ export default function BulkFiles({ books }: { books: Book[] }) {
           <th className="p-3 font-medium">File</th><th className="p-3 font-medium">Product</th><th className="p-3 font-medium">Now</th><th className="p-3 font-medium">Result</th></tr></thead>
           <tbody>{rows.map((r) => { const book = bySlug.get(r.slug);
             return <tr key={r.id} className="border-b border-line last:border-0 align-top">
-              <td className="p-3"><span className="break-words font-medium">{r.name}</span><span className="block text-xs text-ink-mute">{FILE_TYPES[r.type].label} · {r.bytes ? `${(r.bytes.length / 1024).toFixed(1)} KB` : "Cloudinary link"}</span></td>
+              <td className="p-3"><span className="break-words font-medium">{r.name}</span><span className="block text-xs text-ink-mute">{FILE_TYPES[r.type].label} · {r.bytes ? `${(r.bytes.length / 1024).toFixed(1)} KB` : "Linked file"}</span></td>
               <td className="p-3"><label className="sr-only" htmlFor={`m-${r.id}`}>Product for {r.name}</label>
                 <select id={`m-${r.id}`} className="field-input min-w-56" value={r.slug} disabled={running || r.state !== "ready"} onChange={(e) => patch(r.id, { slug: e.target.value })}>
                   <option value={NEW}>Create a new product: {r.title}</option><option value="">Skip this file</option>{books.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}</select>
