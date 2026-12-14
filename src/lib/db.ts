@@ -158,7 +158,9 @@ async function withBundles(rows: Book[]): Promise<Book[]> {
       where slug in (select jsonb_array_elements_text(${JSON.stringify(bundles.map((b) => bundleSlugOf(b)))}::jsonb))` as BundleCollection[];
   } catch (error) { if (!/relation "content_collections" does not exist/.test(String((error as Error)?.message ?? error))) throw error; }
   const wanted = [...new Set(collections.flatMap((c) => (Array.isArray(c.book_slugs) ? c.book_slugs : [])))];
-  const pool = wanted.length ? await sql`select * from books where slug in (select jsonb_array_elements_text(${JSON.stringify(wanted)}::jsonb))` as Book[] : [];
+  const pool = wanted.length ? await sql`select * from books where slug in (select jsonb_array_elements_text(${JSON.stringify(wanted)}::jsonb))
+    or regexp_replace(lower(title), '[^a-z0-9]', '', 'g') in (select regexp_replace(lower(title), '[^a-z0-9]', '', 'g') from books
+      where slug in (select jsonb_array_elements_text(${JSON.stringify(wanted)}::jsonb)))` as Book[] : [];
   const bySlug = new Map(collections.map((c) => [c.slug, c]));
   return rows.map((b) => { const slug = bundleSlugOf(b); return slug ? overlayBundle(b, bySlug.get(slug), pool, now) : b; });
 }
