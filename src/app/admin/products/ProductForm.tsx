@@ -27,7 +27,10 @@ export default function ProductForm({ book, categories, gst }: { book: Book; cat
       {field("price_inr", "Regular price (₹)", { required: true, inputMode: "decimal", defaultValue: (book.price_inr / 100).toFixed(2) })}
       <GstFields rate={String(book.facts?._gst_rate ?? "")} mode={String(book.facts?._gst_mode ?? "")} storeRate={gst.ratePercent} storeMode={gst.mode} />
       <label className="text-sm">Launch date (optional)<input name="release_date" type="date" min="2000-01-01" className={input} defaultValue={book.release_date ? new Date(book.release_date).toISOString().slice(0, 10) : ""} />
-        <span className="mt-1 block text-xs text-ink-soft">A future date shows the product as Coming soon.</span></label>
+        <span className="mt-1 block text-xs text-ink-soft">Until it is on sale, the product shows as Coming soon.</span></label>
+      <label className="text-sm">Price while Coming soon<select name="soon_price" className={input} defaultValue={book.facts?._hide_price === "true" ? "hide" : "show"}>
+        <option value="show">Show the price</option><option value="hide">Hide the price</option></select>
+        <span className="mt-1 block text-xs text-ink-soft">Only applies before it goes on sale. Once on sale the price always shows.</span></label>
       <label className="text-sm sm:col-span-2">Short description<textarea name="description" rows={3} className={input} defaultValue={book.description ?? ""} /></label>
       <label className="text-sm sm:col-span-2">About the product<textarea name="long_description" rows={6} className={input} defaultValue={book.long_description ?? ""} /></label>
       <label className="text-sm">Features (one per line)<textarea name="highlights" rows={5} className={input} placeholder={"Shows GSTIN party name on vouchers\nWorks in TallyPrime 4 and later"} defaultValue={(book.highlights || []).join("\n")} /></label>
