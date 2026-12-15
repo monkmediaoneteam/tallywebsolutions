@@ -1,7 +1,8 @@
 import { rupees } from "@/lib/money";
 import type { PublicBook } from "./book-data";
 
-export default function Price({ book, size = "card" }: { book: Pick<PublicBook, "price" | "regular" | "onSale" | "saving" | "saleable" | "comingSoon">; size?: "card" | "page" }) {
+export default function Price({ book, size = "card" }: { book: Pick<PublicBook, "price" | "regular" | "onSale" | "saving" | "saleable" | "comingSoon"> & { hidePrice?: boolean }; size?: "card" | "page" }) {
+  if (!book.saleable && book.hidePrice) return <p className={`price-block price-${size}`}><span className="soon-chip">{book.comingSoon ? "Coming soon" : "Not yet on sale"}</span></p>;
   if (!book.saleable && book.regular > 0) return <p className={`price-block price-${size}`}>
     <strong className="price-now">{rupees(book.regular)}</strong>
     <span className="soon-chip">{book.comingSoon ? "Coming soon" : "Not yet on sale"}</span>

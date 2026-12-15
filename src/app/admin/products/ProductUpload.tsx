@@ -79,13 +79,13 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
 
   const Icon = attached ? RefreshCw : isFile ? FileUp : ImageUp;
   const hint = isFile ? `${FILE_TYPE_LIST}, up to 5 MB` : "JPEG, PNG or WebP, up to 5 MB";
-  return <div className="grid gap-2">
+  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
     <p className="text-sm font-medium">{isFile ? "Product file" : "Cover image"}</p>
     {attached
       ? <div className="flex items-center gap-3 rounded-2 border border-line bg-bg-2 p-3">
           {attached.image ? <img src={attached.image} alt="" className="h-12 w-16 shrink-0 rounded-1 border border-line object-cover" />
             : <CheckCircle2 size={20} className="shrink-0 text-gold" aria-hidden="true" />}
-          <div className="min-w-0 text-sm">
+          <div className="min-w-0 flex-1 text-sm">
             <p className="truncate font-medium" title={attached.name}>{attached.name}</p>
             <p className="text-ink-soft">{attached.detail}</p>
           </div>
@@ -100,9 +100,9 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
     <span className="text-[12px] text-ink-soft">{hint}</span>
     <div className="grid gap-1">
       <label className="text-[12px] text-ink-soft" htmlFor={`link-${kind}-${slug}`}>{isFile ? "Or paste a direct link to the file (uses no Vercel storage)" : "Or paste a link to the image (uses no Vercel storage)"}</label>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 gap-2">
         <input id={`link-${kind}-${slug}`} className="field-input min-w-0 flex-1" type="url" placeholder={isFile ? "https://… direct download link" : "https://… image link (.jpg, .png, .webp)"} value={link} onChange={(e) => setLink(e.target.value)} disabled={busy} />
-        <button type="button" className="btn btn-ghost" onClick={attachLink} disabled={busy || !link.trim()}>{isFile ? "Link file" : "Link image"}</button>
+        <button type="button" className="btn btn-ghost shrink-0" onClick={attachLink} disabled={busy || !link.trim()}>{isFile ? "Link file" : "Link image"}</button>
       </div>
     </div>
     {status && <p className="text-[13px] text-brand" role="status">{status}</p>}

@@ -128,7 +128,7 @@ export default async function EditProduct({
           </section>
         </div>
 
-        <aside className="order-1 grid gap-4 xl:sticky xl:top-6 xl:order-2">
+        <aside className="order-1 grid min-w-0 gap-4 xl:sticky xl:top-6 xl:order-2 [&>*]:min-w-0">
           <section className="rounded-xl border border-line bg-white p-5" aria-labelledby="status-heading">
             <div className="flex items-center justify-between gap-3">
               <h2 id="status-heading" className="font-semibold">Status</h2>
@@ -155,7 +155,7 @@ export default async function EditProduct({
             </form>
           </section>
 
-          <section className="grid gap-3 rounded-xl border border-line bg-white p-5" aria-labelledby="files-heading">
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line bg-white p-5" aria-labelledby="files-heading">
             <h2 id="files-heading" className="font-semibold">Files</h2>
             <ProductUpload slug={b.slug} kind="pdf" attached={attachedFile} onSale={!!b.release_approved} />
             <div className="border-t border-line pt-3"><ProductUpload slug={b.slug} kind="cover" attached={attachedCover} /></div>
