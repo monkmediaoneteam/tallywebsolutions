@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/admin-auth";
 import { checkOrigin } from "@/lib/reader-auth";
 import { readSiteSetting, saveSiteSetting } from "@/lib/site-settings";
-import { parseGstConfig } from "@/lib/gst";
+import { isGstin, parseGstConfig } from "@/lib/gst";
 
 export const runtime = "nodejs";
 
@@ -27,6 +27,7 @@ export async function POST(req: Request) {
       return reply(false, "Enter a valid GST percentage between 0 and 100.");
     }
     const config = parseGstConfig(body);
+    if (config.gstin && !isGstin(config.gstin)) return reply(false, "That GSTIN is not valid. It has 15 characters, like 24ABCDE1234F1Z5.");
     await saveSiteSetting("gst", config);
     revalidatePath("/", "layout");
     revalidatePath("/cart");

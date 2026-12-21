@@ -31,7 +31,8 @@ const mocks = { '@/lib/offer-data': offerData, '@/lib/bundle-data': bundleData, 
   blobReads++;
   return { statusCode: 200, stream: new Response(pdfBytes).body, blob: { size: pdfBytes.length } };
 } } };
-Object.assign(process.env, { NODE_ENV: 'production', COMMERCE_ENABLED: 'true', COMMERCE_POLICIES_APPROVED: 'true', LEGAL_ENTITY_NAME: 'Offline Test Publisher Pvt Ltd', LEGAL_ENTITY_ADDRESS: '42 Fixture Street, Mumbai 400001', SUPPORT_EMAIL: 'support@store-test.invalid', AUTH_SECRET: 'offline-auth-secret-at-least-32-characters', DATABASE_URL: 'never-used-by-tests', DOWNLOAD_SECRET: 'offline-download-secret-at-least-32-characters', RAZORPAY_KEY_ID: 'rzp_test_offline', RAZORPAY_KEY_SECRET: 'offline', RAZORPAY_WEBHOOK_SECRET: 'offline', RESEND_API_KEY: 'offline', MAIL_FROM: 'Books <books@example.com>', NEXT_PUBLIC_SITE_URL: 'https://example.com', CRON_SECRET: 'offline-cron', BOOK_STORAGE_ALLOWED_HOSTS: 'files.example.com' });
+// These checks cover the Razorpay popup (Magic Checkout); the default payment-link path has its own check below.
+Object.assign(process.env, { MAGIC_CHECKOUT: 'true', NODE_ENV: 'production', COMMERCE_ENABLED: 'true', COMMERCE_POLICIES_APPROVED: 'true', LEGAL_ENTITY_NAME: 'Offline Test Publisher Pvt Ltd', LEGAL_ENTITY_ADDRESS: '42 Fixture Street, Mumbai 400001', SUPPORT_EMAIL: 'support@store-test.invalid', AUTH_SECRET: 'offline-auth-secret-at-least-32-characters', DATABASE_URL: 'never-used-by-tests', DOWNLOAD_SECRET: 'offline-download-secret-at-least-32-characters', RAZORPAY_KEY_ID: 'rzp_test_offline', RAZORPAY_KEY_SECRET: 'offline', RAZORPAY_WEBHOOK_SECRET: 'offline', RESEND_API_KEY: 'offline', MAIL_FROM: 'Books <books@example.com>', NEXT_PUBLIC_SITE_URL: 'https://example.com', CRON_SECRET: 'offline-cron', BOOK_STORAGE_ALLOWED_HOSTS: 'files.example.com' });
 const originalFetch = globalThis.fetch;
 const links = new Map();
 // Razorpay Orders (checkout popup / Magic Checkout); payment links remain for orders created before the popup.
@@ -156,6 +157,27 @@ try {
       const after = await checkout.POST(request('checkout-sale-0002', { slugs: ['book-a'] }));
       assert.equal((await getOrder((await after.json()).orderId)).total, 19900, 'expired sale charges the regular price');
     } finally { delete a.sale_price_inr; delete a.sale_starts_at; delete a.sale_ends_at; }
+  });
+  await check('by default checkout gives one payment link, and a paid link delivers the order once', async () => {
+    delete process.env.MAGIC_CHECKOUT;
+    try {
+      const reply = await (await checkout.POST(request('checkout-link-0001', { slugs: ['book-a'] }))).json();
+      assert.match(reply.paymentUrl, /^https:\/\/rzp\.io\//);
+      const before = creations;
+      assert.equal((await (await checkout.POST(request('checkout-link-0001', { slugs: ['book-a'] }))).json()).paymentUrl, reply.paymentUrl);
+      assert.equal(creations, before, 'a second press reuses the same link');
+      const order = await getOrder(reply.orderId), link = links.get(order.razorpay_link_id);
+      await settle.settleFromRazorpay(order);
+      assert.equal((await getOrder(order.id)).status, 'created', 'an unpaid link changes nothing');
+      payments.set('pay_link1', { id: 'pay_link1', status: 'captured', captured: true, amount: order.total, amount_refunded: 0, currency: 'INR' });
+      Object.assign(link, { status: 'paid', amount_paid: order.total, payments: [{ payment_id: 'pay_link1', status: 'captured', amount: order.total }] });
+      const mails = emailSends;
+      await settle.settleFromRazorpay(await getOrder(order.id));
+      await settle.settleFromRazorpay(await getOrder(order.id));
+      assert.equal((await getOrder(order.id)).status, 'fulfilled');
+      assert.equal(emailSends, mails + 1, 'one download email');
+      await sql`update orders set created_at = created_at - interval '2 hours' where id = ${order.id}`; // keep it out of the hourly attempt cap
+    } finally { process.env.MAGIC_CHECKOUT = 'true'; }
   });
   await check('a bundle is ONE order line with its own price, and its download is one ZIP of the files it included', async () => {
     // The bundle as the store reads it: ₹498 of products sold for ₹473 (5% less, whole rupees).
@@ -315,7 +337,7 @@ try {
       assert.equal((await sql`select state from payment_attempts where order_id=${id}`)[0].state, 'retryable');
       const replies = await Promise.all(Array.from({ length: 3 }, () => checkout.POST(request('checkout-rejected-001'))));
       assert.ok(replies.every(r => r.status === 202));
-      assert.equal(creations, before + 1);
+      assert.equal(creations, before + 2, 'one claim only: the popup order, then its payment-link fallback, both rejected');
       assert.deepEqual((await sql`select state,attempts from payment_attempts where order_id=${id}`)[0], { state: 'failed', attempts: 2 });
       await settle.settleFromRazorpay(await getOrder(id));
       rejectedCreate = false;

@@ -1,5 +1,6 @@
 import { sql, type Order } from "./db";
 import { settleFromRazorpay } from "./settle";
+import { retryOrderEmail } from "./fulfil";
 
 // Without a Razorpay webhook, a paid order stays "created" until something asks Razorpay.
 // Opening the admin asks for recent unsettled orders, at most once every two minutes per order.
@@ -19,8 +20,13 @@ export async function syncPendingPayments(limit = 15, budgetMs = 6000): Promise<
     catch (error) { failed++; console.error("[payment-sync]", order.id, error); }
     finally { await sql`update orders set commerce_checked_at = now() where id = ${order.id}`.catch(() => {}); }
   }));
+  // Download emails that failed once wait in the queue; without this they went out only with the nightly check.
+  const emails = sql`select order_id from email_delivery where state in ('pending','sending') and next_attempt_at <= now()
+      and (lease_until is null or lease_until < now()) order by next_attempt_at limit 5`
+    .then((due) => Promise.all((due as { order_id: string }[]).map((d) => retryOrderEmail(d.order_id).catch((error) => console.error("[email-retry]", d.order_id, error)))))
+    .catch(() => null);
   // Never hold the admin page hostage to a slow provider; unfinished checks finish in the background.
-  await Promise.race([work, new Promise((r) => setTimeout(r, budgetMs))]);
+  await Promise.race([Promise.all([work, emails]), new Promise((r) => setTimeout(r, budgetMs))]);
   return { checked: orders.length, settled, failed };
 }
 
@@ -39,7 +45,7 @@ export function orderState(o: OrderStateInput): { text: string; tone: "good" | "
   const ageMin = (Date.now() - new Date(o.created_at).getTime()) / 60000;
   switch (o.status) {
     case "fulfilled": return { text: "Paid", tone: "good", hint: "Payment received; download unlocked." };
-    case "paid": return { text: "Paid, not delivered", tone: "bad", hint: "Payment received but the download was not unlocked. Use Delivery recovery." };
+    case "paid": return { text: "Paid, not delivered", tone: "bad", hint: "Payment received but the download was not unlocked. Open the order and press Check payment." };
     case "refunded": return { text: "Refunded", tone: "neutral", hint: "Payment refunded; download access removed." };
     case "payment_failed": return { text: "Payment failed", tone: "bad", hint: "The Razorpay payment link expired or was cancelled without a payment." };
   }

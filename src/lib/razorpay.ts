@@ -48,6 +48,8 @@ export function deploymentInfo() {
   return { environment: v("VERCEL_ENV"), branch: v("VERCEL_GIT_COMMIT_REF"), commit: v("VERCEL_GIT_COMMIT_SHA")?.slice(0, 7) ?? null };
 }
 export class PaymentLinkCreationRejected extends Error {}
+/** Razorpay answered and said no, so no money moved. The message is Razorpay's own reason. */
+export class RefundRejected extends Error {}
 
 async function request(endpoint: string, body?: unknown) {
   const key = requireEnv("RAZORPAY_KEY_ID", "Required for payments.");
@@ -63,6 +65,10 @@ async function request(endpoint: string, body?: unknown) {
       const data = await res.json().catch(() => null);
       if (data?.error?.code === "BAD_REQUEST_ERROR")
         throw new PaymentLinkCreationRejected("Payment link creation was rejected");
+    }
+    if (body && endpoint.endsWith("/refund") && res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 409) {
+      const reason = (await res.json().catch(() => null))?.error?.description;
+      throw new RefundRejected(typeof reason === "string" && reason ? reason.slice(0, 200) : `Razorpay refused the refund (${res.status}).`);
     }
     throw new Error(`Razorpay request failed (${res.status})`);
   }
@@ -189,6 +195,13 @@ export async function fetchPayment(id: string): Promise<Payment> {
   const payment = await request(`payments/${providerId(id, "pay")}`) as Payment;
   if (payment.id !== id) throw new Error("Payment identifier mismatch");
   return payment;
+}
+/** Refunds a payment in full. Always the full amount, so a repeated request is refused by Razorpay instead of paying twice. */
+export async function refundPayment(payment: Payment, orderId: string): Promise<{ id: string; status: string }> {
+  const refund = await request(`payments/${providerId(payment.id, "pay")}/refund`, { amount: payment.amount, speed: "normal", notes: { order_id: orderId } });
+  if (refund?.payment_id !== payment.id || refund.amount !== payment.amount) throw new Error("Unexpected refund response");
+  if (refund.status === "failed") throw new RefundRejected("Razorpay could not complete this refund.");
+  return refund;
 }
 export async function fetchOrderPayments(id: string): Promise<Payment[]> {
   const data = await request(`orders/${providerId(id, "order")}/payments`);

@@ -22,13 +22,13 @@ export default function BookPicker({ books, selected, pricing }: { books: Picker
   const toggle = (slug: string) => setChosen((c) => (c.includes(slug) ? c.filter((s) => s !== slug) : [...c, slug]));
   const addShown = () => setChosen((c) => [...c, ...shown.map((b) => b.slug).filter((s) => !c.includes(s))]);
   return <fieldset className="min-w-0 grid gap-3">
-    <legend className="mb-1 text-sm font-medium">Products <span className="text-ink-soft font-normal">· {chosen.length} in this pack</span></legend>
+    <legend className="mb-1 text-sm font-medium">Products <span className="text-ink-soft font-normal">· {chosen.length} chosen</span></legend>
     {chosen.map((slug) => <input key={slug} type="hidden" name="book_slugs" value={slug} />)}
     {chosen.length > 0 && <ol className="flex flex-wrap gap-2" aria-label="Chosen products, in order">{chosen.map((slug, i) =>
       <li key={slug} className="chip !min-h-8 gap-2"><span className="text-ink-mute">{i + 1}</span>{known.get(slug)?.title ?? slug}
         <button type="button" onClick={() => toggle(slug)} aria-label={`Remove ${known.get(slug)?.title ?? slug}`} className="text-ink-soft hover:text-danger"><X size={14} aria-hidden="true" /></button></li>)}</ol>}
     <div className="flex flex-wrap items-center gap-2">
-      <label className="relative min-w-0 flex-1"><span className="sr-only">Search products</span><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-mute" />
+      <label className="relative min-w-0 flex-[1_1_220px]"><span className="sr-only">Search products</span><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-mute" />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or category" className="field-input !pl-9" /></label>
       <button type="button" className="btn btn-ghost !min-h-10 !px-4" onClick={addShown} disabled={!shown.length}>Add all shown ({shown.length})</button>
       <button type="button" className="btn btn-ghost !min-h-10 !px-4" onClick={() => setOnlyChosen((v) => !v)} aria-pressed={onlyChosen}>{onlyChosen ? "Show all" : "Show chosen"}</button>

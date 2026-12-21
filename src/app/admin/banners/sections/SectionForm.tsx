@@ -1,5 +1,6 @@
 "use client";
 
+import ActionForm from "@/components/ActionForm";
 import { useState } from "react";
 import { EMPTY_CHOICES, LAYOUTS, LIMITS, PHONE_SHAPES, POSITIONS, SHAPES, ratioName, sameShape, type BannerSection, type Layout } from "@/lib/banner-sections";
 
@@ -52,7 +53,7 @@ export default function SectionForm({ section, isNew, returnTo, doneTo, images =
   const [customPhone, setCustomPhone] = useState(() => !PHONE_SHAPES.some((s) => sameShape(section.mobileWidth, section.mobileHeight, s.width, s.height)));
   const empties = EMPTY_CHOICES[position as keyof typeof POSITIONS];
 
-  return <form action="/api/admin/platform/content" method="post" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+  return <ActionForm action="/api/admin/platform/content"><div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
     <input type="hidden" name="section" value="modules" /><input type="hidden" name="type" value="banner-section" />
     <input type="hidden" name="id" value={section.id ?? ""} /><input type="hidden" name="updated_at" value={section.updatedAt ?? ""} />
     <input type="hidden" name="status" value="published" />
@@ -125,5 +126,5 @@ export default function SectionForm({ section, isNew, returnTo, doneTo, images =
     </div>
 
     <aside className="lg:sticky lg:top-6 lg:self-start"><Preview layout={layout} max={max} columns={columns} width={width} height={height} fit={fit} images={images} /></aside>
-  </form>;
+  </div></ActionForm>;
 }

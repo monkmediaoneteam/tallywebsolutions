@@ -22,7 +22,7 @@ try {
   await expect(page).toHaveURL(`${base}/admin`);
   await page.waitForLoadState('networkidle');
   for (const [link, heading] of [['Orders', 'Orders'], ['Products', 'Products'], ['Categories', 'Categories'],
-    ['Collections', 'Collections'], ['Banners', 'Banners'], ['Homepage sections', 'Homepage sections'], ['Theme', 'Theme'], ['Advanced content', 'Advanced content'], ['Delivery recovery', 'Delivery recovery'], ['Storage', 'Storage']]) {
+    ['Bundles', 'Bundles'], ['Banners', 'Banners'], ['Homepage sections', 'Homepage sections'], ['Theme', 'Theme'], ['Advanced content', 'Advanced content'], ['Delivery problems', 'Delivery problems'], ['Storage', 'Storage']]) {
     const menuLink = page.getByRole('navigation').getByRole('link', { name: link, exact: true });
     const destination = new URL(await menuLink.getAttribute('href'), base).href;
     await Promise.all([page.waitForURL(destination, { waitUntil: 'networkidle', timeout: 120000 }), menuLink.click()]);

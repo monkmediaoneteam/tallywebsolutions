@@ -11,12 +11,13 @@ export default async function AdminLogin({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const message = error === "locked" ? "Too many wrong attempts. Wait an hour, then try again." : error ? "That email or password is not correct." : "";
   const configured = adminSignInConfigured();
 
   async function attempt(formData: FormData) {
     "use server";
-    const ok = await signIn(String(formData.get("email") || ""), String(formData.get("password") || ""));
-    redirect(ok ? "/admin" : "/admin/login?error=1");
+    const result = await signIn(String(formData.get("email") || ""), String(formData.get("password") || ""));
+    redirect(result === "ok" ? "/admin" : `/admin/login?error=${result}`);
   }
 
   return (
@@ -61,7 +62,7 @@ export default async function AdminLogin({
           />
           {error && (
             <p id="login-error" role="alert" className="mt-3 text-sm text-danger">
-              That email or password is not correct.
+              {message}
             </p>
           )}
           <button className="btn btn-primary mt-6 w-full justify-center" type="submit">

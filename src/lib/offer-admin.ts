@@ -81,6 +81,13 @@ export async function setOfferStatus(id: string, status: "active" | "paused" | "
   await logEvent(null, `admin.offer.${status}`, { id });
 }
 
+/** Only an offer nobody has used can be deleted; a used one is part of past orders, so it is archived instead. */
+export async function deleteOffer(id: string) {
+  const rows = await sql`delete from offers o where id=${id} and not exists (select 1 from offer_redemptions r where r.offer_id = o.id) returning name` as { name: string }[];
+  if (!rows.length) throw new OfferError("Customers have used this offer, so it cannot be deleted. Archive it instead.");
+  await logEvent(null, "admin.offer.deleted", { id, name: rows[0].name });
+}
+
 export async function duplicateOffer(id: string): Promise<string> {
   const copy = crypto.randomUUID();
   await sql`insert into offers (id,name,kind,scope,targets,value,cap,buy_qty,get_qty,get_percent,bundle_qty,bundle_price,min_items,min_subtotal,code,combinable,

@@ -34,6 +34,7 @@ try {
   const db = load('../src/lib/db.ts', {
     '@neondatabase/serverless': { neon },
     './env': { requireEnv: () => fakeUrl },
+    './cloudinary-assets': { resolveProductCover: (cover) => cover },
     './bundles': { bundleSlugOf: () => null, overlayBundle: row => row },
     './local-db': { localDatabase: () => ({ query: async (statement, parameters) => { localCalls++; return { rows: [{ n: parameters[0] }] }; } }) },
   });

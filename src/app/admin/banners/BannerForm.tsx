@@ -1,5 +1,6 @@
 "use client";
 
+import ActionForm from "@/components/ActionForm";
 import { useState } from "react";
 import ImageField from "@/components/ImageField";
 import { LAYOUTS, POSITIONS, ratio, sectionKeyOf, sizeLabel, toIndiaInput, type BannerSection } from "@/lib/banner-sections";
@@ -34,7 +35,7 @@ export default function BannerForm({ banner, sections, sectionKey, returnTo, don
   const [imageKey, setImageKey] = useState(0);
   const [focus, setFocus] = useState(String(banner?.payload?.focus ?? ""));
   const s = sections.find((x) => x.key === key) ?? sections[0];
-  return <form action="/api/admin/platform/content" method="post" className="grid gap-5 sm:grid-cols-2">
+  return <ActionForm action="/api/admin/platform/content"><div className="grid gap-5 sm:grid-cols-2">
     <input type="hidden" name="section" value="modules" /><input type="hidden" name="type" value="banner" />
     <input type="hidden" name="id" value={banner?.id ?? ""} /><input type="hidden" name="updated_at" value={banner?.updated_at ?? ""} />
     <input type="hidden" name="sort" value={String(banner?.sort ?? 1000)} />
@@ -81,7 +82,7 @@ export default function BannerForm({ banner, sections, sectionKey, returnTo, don
       <button name="action" value="save" type="submit" className="btn btn-primary">{banner ? "Save changes" : "Add banner"}</button>
       <a className="btn btn-ghost" href="/admin/banners">Cancel</a>
     </div>
-  </form>;
+  </div></ActionForm>;
 }
 
 // Click the picture where the part that must stay in frame is. The point is saved with the banner and used as the

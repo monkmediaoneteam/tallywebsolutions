@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { Copy, Pause, Play, Plus, Archive, TicketPercent } from "lucide-react";
+import { Copy, Pause, Play, Plus, Archive, RotateCcw, TicketPercent, Trash2 } from "lucide-react";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { sql } from "@/lib/db";
 import { isAdmin } from "@/lib/admin-auth";
 import { rupees } from "@/lib/money";
@@ -53,12 +54,12 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
 
   return <AdminShell active="offers" title="Offers" subtitle="Discounts, buy X get Y, bundles and coupon codes. The best offer applies automatically.">
     {banner}
-    <details className="mb-6 rounded-xl border border-line bg-white p-4" open={!offers.length}>
+    <details className="mb-4 rounded-xl border border-line bg-white p-4" open={!offers.length}>
       <summary className="flex cursor-pointer items-center gap-2 font-medium"><Plus size={16} aria-hidden="true" /> New offer</summary>
-      <div className="pt-4"><OfferForm books={books} collections={collections} categories={categories} /></div>
+      <div className="pt-4"><OfferForm key={offers.length} books={books} collections={collections} categories={categories} /></div>
     </details>
     {!offers.length && <p className="text-sm text-ink-soft">No offers yet.</p>}
-    <ul className="grid gap-3">{offers.map((o) => {
+    {([["", offers.filter((o) => o.status !== "archived")], ["Archived offers", offers.filter((o) => o.status === "archived")]] as const).filter(([, list]) => list.length).map(([heading, list]) => { const items = <ul className="grid gap-3">{list.map((o) => {
       const [label, tone] = status(o, now), s = stats[o.id] ?? { uses: 0, given: 0, revenue: 0 };
       return <li key={o.id} className="rounded-xl border border-line bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -69,7 +70,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             <p className="mt-1 text-sm text-ink-soft">{target(o)}{o.starts_at ? ` · from ${india(o.starts_at)}` : ""}{o.ends_at ? ` · until ${india(o.ends_at)}` : ""}
               {o.min_subtotal ? ` · min ${rupees(o.min_subtotal)}` : ""}{o.first_order_only ? " · first order" : ""}</p>
           </div>
-          <dl className="grid grid-cols-3 gap-6 text-right text-sm">
+          <dl className="grid grid-cols-3 gap-6 text-sm sm:text-right">
             <div><dt className="text-ink-soft">Uses</dt><dd className="font-semibold">{s.uses}{o.usage_limit ? ` / ${o.usage_limit}` : ""}</dd></div>
             <div><dt className="text-ink-soft">Given</dt><dd className="font-semibold">{rupees(s.given)}</dd></div>
             <div><dt className="text-ink-soft">Revenue</dt><dd className="font-semibold">{rupees(s.revenue)}</dd></div>
@@ -79,11 +80,14 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           {o.status === "active" && action(o, "pause", "Pause", Pause)}
           {(o.status === "paused" || o.status === "draft") && action(o, "resume", "Go live", Play)}
           {action(o, "duplicate", "Duplicate", Copy)}
-          {o.status !== "archived" && action(o, "archive", "Archive", Archive)}
+          {o.status !== "archived" ? action(o, "archive", "Archive", Archive) : action(o, "pause", "Bring back (paused)", RotateCcw)}
+          {!s.uses && <form action="/api/admin/offers" method="post"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value={o.id} />
+            <ConfirmSubmit className="btn btn-danger text-sm" message={`Delete the offer "${o.name}"? This cannot be undone.`}><Trash2 size={14} aria-hidden="true" />Delete</ConfirmSubmit></form>}
         </div>
         {o.status !== "archived" && <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Edit</summary>
           <div className="pt-4"><OfferForm offer={o} books={books} collections={collections} categories={categories} /></div></details>}
       </li>;
-    })}</ul>
+    })}</ul>;
+      return heading ? <details key="archived" className="mt-6"><summary className="mb-3 cursor-pointer font-medium text-ink-soft">{heading} ({list.length})</summary>{items}</details> : <div key="current">{items}</div>; })}
   </AdminShell>;
 }

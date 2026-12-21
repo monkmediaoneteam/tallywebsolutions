@@ -17,7 +17,7 @@ export default function ActionForm({ children, ...props }: ComponentProps<"form"
     const form = event.currentTarget;
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const deleting = submitter instanceof HTMLButtonElement && submitter.value === "delete";
-    if (deleting && !window.confirm("Delete this permanently? This cannot be undone.")) return;
+    if (deleting && !window.confirm(submitter.dataset.confirm || "Delete this permanently? This cannot be undone.")) return;
     setBusy(true); setError(""); setDone("");
     try {
       const body = new FormData(form);
@@ -28,6 +28,9 @@ export default function ActionForm({ children, ...props }: ComponentProps<"form"
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || (response.status === 413 ? "That is too large to save." : "Could not save. Try again."));
       }
+      // Routes made for plain forms answer a refused save by redirecting with ?error=; the typed values stay here instead.
+      const refused = response.redirected ? new URL(response.url).searchParams.get("error") : null;
+      if (refused) throw new Error(refused);
       const creating = !deleting && body.has("id") && !String(body.get("id"));
       if (creating) { form.reset(); form.closest("details")?.removeAttribute("open"); }
       setDone(deleting ? "Deleted." : creating ? "Created. It is listed below." : "Saved.");
@@ -38,7 +41,7 @@ export default function ActionForm({ children, ...props }: ComponentProps<"form"
   }
   return <form {...props} method="post" onSubmit={submit} aria-busy={busy}>
     <fieldset disabled={busy} className="min-w-0 grid gap-4">{children}</fieldset>
-    {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+    {error && <p role="alert" className="mt-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"><strong>Not saved.</strong> {error} What you typed is still here.</p>}
     {busy && <p role="status" className="mt-3 text-sm">Saving...</p>}
     {!busy && done && <p role="status" className="mt-3 text-sm text-brand">{done}</p>}
   </form>;

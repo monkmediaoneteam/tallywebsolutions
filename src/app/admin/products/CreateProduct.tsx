@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import ActionForm from "@/components/ActionForm";
 import { SLUG_MAX, slugify } from "@/lib/slug";
 import { PRODUCT_STATUSES, STATUS_CHOICES } from "@/lib/product-status";
 
@@ -14,7 +15,7 @@ export default function CreateProduct() {
   const shown = edited ? slug : slugify(title);
   return <details className="sm:relative">
     <summary className="btn btn-primary cursor-pointer list-none"><Plus size={16} aria-hidden="true" />Add product</summary>
-    <form action="/api/admin/products" method="post" className="fixed inset-x-4 bottom-4 z-40 grid max-h-[85dvh] gap-3 overflow-y-auto sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-[360px] rounded-xl border border-line bg-white p-4 shadow-lg">
+    <ActionForm action="/api/admin/products" className="fixed inset-x-4 bottom-4 z-40 grid max-h-[85dvh] gap-3 overflow-y-auto sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-[360px] rounded-xl border border-line bg-white p-4 shadow-lg">
       <input type="hidden" name="action" value="create" />
       <label className="text-sm">Name<input name="title" required maxLength={200} autoFocus value={title} onChange={(e) => setTitle(e.target.value)} className="field-input mt-1 w-full" placeholder="Find Party Name from GSTIN" /></label>
       <label className="text-sm">Price (₹), optional<input name="price" inputMode="decimal" maxLength={20} pattern="[0-9]+([.][0-9]{1,2})?" title="A price in rupees, like 299 or 249.50" className="field-input mt-1 w-full" placeholder="299" /></label>
@@ -37,6 +38,6 @@ export default function CreateProduct() {
       <p id="slug-hint" className="text-xs text-ink-soft">Made from the name. Edit it only if you want a different address{edited ? " · " : "."}
         {edited && <button type="button" className="underline" onClick={() => { setEdited(false); setSlug(""); }}>use the name again</button>}</p>
       <button className="btn btn-primary" type="submit" disabled={!title.trim()}>{status === "coming-soon" ? "Add to Coming soon" : "Add as Hidden"}</button>
-    </form>
+    </ActionForm>
   </details>;
 }

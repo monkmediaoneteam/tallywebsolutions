@@ -21,6 +21,7 @@ function load(path, dependencies) {
 process.env.PGLITE_DATABASE_DIR = 'test-only';
 const dbModule = load('../src/lib/db.ts', {
   '@neondatabase/serverless': { neon: () => () => { throw new Error('no network'); } }, './env': { requireEnv: () => 'x' },
+  './cloudinary-assets': { resolveProductCover: (cover) => cover },
   './local-db': { localDatabase: () => ({ query: async (text, params) => ({ rows: await rows(text, params) }) }) }, './bundles': bundles,
 });
 const data = load('../src/lib/bundle-data.ts', { './db': dbModule, './bundles': bundles });

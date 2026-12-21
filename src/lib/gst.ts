@@ -41,6 +41,9 @@ export function parseGstConfig(raw: unknown): GstConfig {
   return { ratePercent, mode, gstin, sellerState };
 }
 
+/** A GST number: 2-digit state code, 10-character PAN, entity digit, Z and a check character. Empty is fine. */
+export const isGstin = (v: string) => /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(v);
+
 /** Calculate GST in integer paise from taxable amount (paise), percentage (0..100), and supply mode. */
 export function calculateGst(taxablePaise: number, ratePercent: number, mode: GstSupplyMode = "intra"): GstBreakdown {
   const safeTaxable = Number.isSafeInteger(taxablePaise) && taxablePaise > 0 ? taxablePaise : 0;

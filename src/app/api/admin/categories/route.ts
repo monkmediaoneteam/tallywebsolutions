@@ -13,6 +13,17 @@ export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Not authorised." }, { status: 401 });
   try {
     const form = await readLimitedForm(req, 20000);
+    if (form.get("action") === "delete") {
+      const slug = String(form.get("slug") ?? "");
+      const [used] = await sql`select (select count(*)::int from books where category_slug=${slug}) as products, (select count(*)::int from categories where parent_slug=${slug}) as inside` as { products: number; inside: number }[];
+      if (used.products) throw new PublishingError(`This category still has ${used.products} ${used.products === 1 ? "product" : "products"}. Move them to another category first, or set this one to Hidden.`, 409);
+      if (used.inside) throw new PublishingError("Other categories sit inside this one. Move them out first.", 409);
+      const image = await pathsBefore(sql`select to_jsonb(t)::text as doc from categories t where slug=${slug}`);
+      await sql`with gone as (delete from categories where slug=${slug} returning slug) insert into events(order_id,type,payload) select null,'admin.category.deleted',jsonb_build_object('slug',slug) from gone`;
+      await releaseQuietly(image);
+      revalidatePath("/", "layout");
+      return NextResponse.redirect(new URL("/admin/categories?saved=deleted", req.url), 303);
+    }
     const c = parseCategory(form);
     // "Add category" never overwrites an existing one with the same web address.
     if (form.get("mode") === "create" && (await sql`select 1 from categories where slug=${c.slug}`).length) throw new PublishingError("A category with that web address already exists. Edit it below, or choose another address.", 409);

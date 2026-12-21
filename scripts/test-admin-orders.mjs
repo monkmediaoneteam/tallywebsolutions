@@ -32,5 +32,17 @@ assert.ok(ranged.rows.every(r => r.created_at >= '2026-10-05' && r.created_at < 
 await db.query(`insert into orders(id,email,items,subtotal,total,status,created_at) values('ist-early','x@example.com','[]',100,100,'paid','2026-11-09T19:30:00Z')`);
 assert.deepEqual((await orders.listOrders(orders.parseOrderFilter({ from: '2026-11-10', to: '2026-11-10' }), 50)).rows.map(r => r.id), ['ist-early']);
 assert.equal((await orders.listOrders(orders.parseOrderFilter({ from: '2026-11-09', to: '2026-11-09' }), 50)).total, 0);
+// The filter uses the words the list shows: a "created" order is split by what happened to it.
+await db.exec('delete from orders');
+const add = (id, status, extra = 'null', age = '3 hours') => db.query(`insert into orders(id,email,phone,items,subtotal,total,status,razorpay_order_id,created_at) values($1,'z@example.com','+91 98765','[]',100,100,$2,${extra},now()-interval '${age}')`, [id, status]);
+await add('gone', 'created', "'order_1'"); await add('waiting', 'created', "'order_2'", '5 minutes'); await add('never', 'created');
+await add('declined', 'created', "'order_3'"); await db.query(`insert into events(order_id,type) values('declined','payment.attempt_failed')`); await add('expired', 'payment_failed');
+const ids = async (status) => (await orders.listOrders(orders.parseOrderFilter({ status }), 50)).rows.map(r => r.id).sort();
+assert.deepEqual([await ids('abandoned'), await ids('awaiting'), await ids('not_reached'), await ids('payment_failed')], [['gone'], ['waiting'], ['never'], ['declined', 'expired']]);
+assert.deepEqual((await orders.listOrders(orders.parseOrderFilter({ status: 'awaiting' }), 50)).counts, { abandoned: 1, awaiting: 1, not_reached: 1, payment_failed: 2 }, 'the chips keep every count while one is chosen');
+const { orderState } = load('src/lib/payment-sync.ts', { './db': { sql }, './settle': {}, './fulfil': {} });
+for (const [key, label] of Object.entries(orders.ORDER_FILTERS)) for (const r of (await orders.listOrders(orders.parseOrderFilter({ status: key }), 50)).rows) assert.equal(orderState(r).text, label);
+assert.deepEqual((await orders.matchingOrderIds(orders.parseOrderFilter({ status: 'payment_failed' }))).sort(), ['declined', 'expired'], 'the export holds what the filter shows');
+assert.equal((await orders.listOrders(orders.parseOrderFilter({ q: '98765' }), 50)).total, 5, 'search by phone');
 await db.close();
 console.log('Admin order checks passed: filters, literal search, date range, pagination.');
