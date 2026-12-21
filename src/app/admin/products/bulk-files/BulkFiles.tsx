@@ -89,7 +89,7 @@ export default function BulkFiles({ books }: { books: Book[] }) {
     if (running || !chosen.length || duplicates.size) return;
     const lines = [`Replace the file on ${replacing.length} product${replacing.length === 1 ? "" : "s"}${creating.length ? ` and create ${creating.length} new product${creating.length === 1 ? "" : "s"}` : ""}?`,
       "", "Customers will receive the new files.", onSaleCount ? `${onSaleCount} product${onSaleCount === 1 ? "" : "s"} on sale now go straight back on sale.` : "",
-      creating.length ? `New products with a price go on sale; the rest stay hidden until you add a price.` : ""].filter((l, i) => l || i === 1);
+      creating.length ? `New products with a price go on sale; the rest stay Hidden until you add a price.` : ""].filter((l, i) => l || i === 1);
     if (!window.confirm(lines.join("\n"))) return;
     setRunning(true);
     for (const row of chosen) {
@@ -115,11 +115,10 @@ export default function BulkFiles({ books }: { books: Book[] }) {
           await put(ticket.pathname, file, { access: "private", token: ticket.token, contentType: FILE_TYPES[row.type].contentType });
           await upload({ action: "finalize", slug, kind: "pdf", fileType: row.type, pathname: ticket.pathname, name: row.name, replace });
         }
-        // A replaced file leaves the product off sale. One that was on sale goes straight back on; a new one with a price is shown and put on sale.
+        // A replaced file makes the product Coming soon. One that was on sale goes straight back on; a new one with a price goes on sale.
         if (book?.onSale || (isNew && row.price.trim())) {
           patch(row.id, { message: "Putting on sale…" });
-          if (isNew) await product({ action: "show", slug });
-          await product({ action: "put-on-sale", slug });
+          await product({ action: "status", slug, status: "on-sale" });
           patch(row.id, { state: "done", message: isNew ? "Created · on sale" : "Replaced · on sale" });
         } else patch(row.id, { state: "done", message: isNew ? "Created · add a price to sell it" : "Replaced" });
       } catch (e) { patch(row.id, { state: "error", message: e instanceof Error ? e.message : "Failed" }); }
@@ -155,7 +154,7 @@ export default function BulkFiles({ books }: { books: Book[] }) {
                   <option value={NEW}>Create a new product: {r.title}</option><option value="">Skip this file</option>{books.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}</select>
                 {r.slug === NEW && <label className="mt-2 flex items-center gap-2 text-xs text-ink-soft">Price ₹
                   <input inputMode="decimal" className="field-input !min-h-9 w-28" placeholder="e.g. 250" value={r.price} disabled={running || r.state !== "ready"}
-                    onChange={(e) => patch(r.id, { price: e.target.value.replace(/[^0-9.]/g, "") })} /><span>blank = stays hidden</span></label>}
+                    onChange={(e) => patch(r.id, { price: e.target.value.replace(/[^0-9.]/g, "") })} /><span>blank = stays Hidden</span></label>}
                 {duplicates.has(r.slug) && <span className="mt-1 block text-xs text-danger">Two files point at this product.</span>}</td>
               <td className="p-3 text-ink-soft">{r.slug === NEW ? "new" : book ? `${book.hasFile ? book.format || "file" : "no file"}${book.onSale ? " · on sale" : ""}` : "—"}</td>
               <td className="p-3">{r.state === "error" ? <span className="text-danger">{r.message}</span> : r.state === "busy" || r.state === "done" ? <span className="text-brand">{r.message}</span> : ""}</td></tr>; })}</tbody></table>

@@ -7,7 +7,8 @@ import { checkOrigin } from '@/lib/reader-auth';
 import { PublishingError, readLimitedForm, releaseExistingBook } from '@/lib/submissions';
 import { ContentError, safeUrl, textField } from '@/lib/content';
 import { parseSale } from '@/lib/admin-catalogue';
-import { putOnSale, setRegularPrice, SaleError } from '@/lib/admin-sale';
+import { setProductStatus, setRegularPrice, SaleError } from '@/lib/admin-sale';
+import { PRODUCT_STATUSES, isStatusChoice } from '@/lib/product-status';
 import { slugify } from '@/lib/slug';
 import { booksDocs, pathsBefore, releaseQuietly } from '@/lib/storage-admin';
 
@@ -16,10 +17,10 @@ export const runtime = "nodejs";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BULK_LIMIT = 200;
 
-/** Bulk actions from the products list: show, hide or delete several first-party products at once. */
+/** Bulk actions from the products list: set the status of, or delete, several first-party products at once. */
 async function bulk(form: FormData) {
   const op = form.get('op');
-  if (op !== 'show' && op !== 'hide' && op !== 'delete') throw new PublishingError('Choose a bulk action.');
+  if (!isStatusChoice(op) && op !== 'delete') throw new PublishingError('Choose a bulk action.');
   if ([...form.keys()].some(key => !['action', 'op', 'slugs', 'confirmed', 'back'].includes(key)) || form.getAll('op').length !== 1) throw new PublishingError('Invalid product fields.');
   const slugs = [...new Set(form.getAll('slugs').map(v => textField(v, 101, true)))];
   if (!slugs.length) throw new PublishingError('Select at least one product.');
@@ -38,15 +39,21 @@ async function bulk(form: FormData) {
     select slug from removed`;
     if (removed.length) await releaseQuietly(before);
     const kept = slugs.length - removed.length;
-    return `Deleted ${removed.length} of ${slugs.length} products.` + (kept ? ` ${kept} kept: products with orders, wishlists or developer submissions cannot be deleted; remove them from the store instead.` : '');
+    return `Deleted ${removed.length} of ${slugs.length} products.` + (kept ? ` ${kept} kept: products with orders, wishlists or developer submissions cannot be deleted; set them to Hidden instead.` : '');
   }
-  const changed = await sql`with changed as (
-    update books set active=${op === 'show'} where slug = any(${slugs}::text[]) and not coalesce(third_party,false) returning slug
-  ), audit as (insert into events(order_id,type,payload)
-    select null,${op === 'hide' ? 'admin.book.hidden' : 'admin.book.shown'},jsonb_build_object('slug',slug,'bulk',true) from changed)
-  select slug from changed`;
-  const skipped = slugs.length - changed.length;
-  return `${op === 'show' ? 'Restored' : 'Removed'} ${changed.length} ${changed.length === 1 ? 'product' : 'products'} ${op === 'show' ? 'to' : 'from'} the store.` + (skipped ? ` ${skipped} skipped: developer submissions change visibility from their own page.` : '');
+  // One at a time: a product that cannot go on sale yet is reported by name and the rest still change.
+  const failed: string[] = [];
+  for (const slug of slugs) {
+    try { await setProductStatus(sql, { slug, status: op, root: process.cwd() }); }
+    catch (error) {
+      if (!(error instanceof SaleError)) throw error;
+      const [book] = await sql`select title from books where slug=${slug}`;
+      failed.push(`${book?.title ?? slug}: ${error.message}`);
+    }
+  }
+  const done = slugs.length - failed.length;
+  return (done ? `${done} ${done === 1 ? 'product is' : 'products are'} now ${PRODUCT_STATUSES[op]}.` : 'No product was changed.')
+    + (failed.length ? ` Not changed: ${failed.slice(0, 5).join(' ')}${failed.length > 5 ? ` and ${failed.length - 5} more.` : ''}` : '');
 }
 
 const revalidateStore = (slug?: string) => {
@@ -68,6 +75,7 @@ export async function POST(req: Request) {
 
   // Where a browser form goes back to: the list for list actions, the product's own page otherwise.
   let back = '/admin/products';
+  let saved = '1';
   try {
     const form = await readLimitedForm(req, 200000);
     if (form.get('action') === 'bulk') {
@@ -76,7 +84,7 @@ export async function POST(req: Request) {
       // Back to the same search, filter and page the admin was looking at.
       const sent = new URLSearchParams(textField(form.get('back'), 400));
       const list = new URLSearchParams();
-      for (const key of ['q', 'status', 'page']) { const value = sent.get(key); if (value) list.set(key, value.slice(0, 100)); }
+      for (const key of ['q', 'status', 'sort', 'page']) { const value = sent.get(key); if (value) list.set(key, value.slice(0, 100)); }
       list.set('notice', message);
       return NextResponse.redirect(new URL(`/admin/products?${list.toString().replace(/\+/g, "%20")}`, req.url), 303);
     }
@@ -88,15 +96,14 @@ export async function POST(req: Request) {
     if (action !== 'create' && action !== 'delete') back = `/admin/products/${encodeURIComponent(slug)}`;
     const allowed = action === 'release' ? ['action', 'slug', 'submission_id', 'reason', 'confirmed']
       : action === 'archive' || action === 'restore' ? ['action', 'slug', 'reason', 'confirmed']
-      : action === 'create' ? ['action', 'slug', 'title']
+      : action === 'create' ? ['action', 'slug', 'title', 'price', 'status']
       : action === 'pricing' ? ['action', 'slug', 'sale_price', 'sale_starts_at', 'sale_ends_at']
-      : action === 'put-on-sale' ? ['action', 'slug']
       : action === 'delete' ? ['action', 'slug', 'confirmed']
-      : action === 'hide' || action === 'show' ? ['action', 'slug']
+      : action === 'status' ? ['action', 'slug', 'status']
       : action === 'price' ? ['action', 'slug', 'price']
       : ['action', 'slug', 'title', 'subtitle', 'price_inr', 'publisher', 'isbn', 'pages', 'year', 'cover', 'description', 'long_description', 'authorship', 'facts', 'highlights', 'active',
          'category_slug', 'release_date', 'language', 'edition', 'file_format', 'author_slug', 'gst_rate', 'gst_mode', 'soon_price'];
-    if (!['save', 'release', 'archive', 'restore', 'create', 'pricing', 'put-on-sale', 'price', 'hide', 'show', 'delete'].includes(String(action)) || [...form.keys()].some(key => !allowed.includes(key) || form.getAll(key).length !== 1)) throw new PublishingError('Invalid product fields.');
+    if (!['save', 'release', 'archive', 'restore', 'create', 'pricing', 'status', 'price', 'delete'].includes(String(action)) || [...form.keys()].some(key => !allowed.includes(key) || form.getAll(key).length !== 1)) throw new PublishingError('Invalid product fields.');
     if (action === 'delete') {
       if (form.get('confirmed') !== 'on') throw new PublishingError('Confirm permanent deletion.');
       const before = await pathsBefore(booksDocs([slug]));
@@ -110,16 +117,12 @@ export async function POST(req: Request) {
         select null,'admin.book.deleted',jsonb_build_object('slug',slug) from removed)
       select slug from removed`;
       if (rows.length) await releaseQuietly(before);
-      if (!rows.length) throw new PublishingError('Cannot delete this product: it may have orders, saved wishlists, or be a reviewed submission. Remove it from the store instead.', 409);
-    } else if (action === 'hide' || action === 'show') {
-      const rows = await sql`with changed as (
-        update books set active=${action === 'show'} where slug=${slug} and not third_party returning slug
-      ), audit as (insert into events(order_id,type,payload)
-        select null,${action === 'hide' ? 'admin.book.hidden' : 'admin.book.shown'},jsonb_build_object('slug',slug) from changed)
-      select slug from changed`;
-      if (!rows.length) throw new PublishingError('Add-on not found.', 404);
-    } else if (action === 'put-on-sale') {
-      await putOnSale(sql, { slug, root: process.cwd() });
+      if (!rows.length) throw new PublishingError('Cannot delete this product: it may have orders, saved wishlists, or be a reviewed submission. Set it to Hidden instead.', 409);
+    } else if (action === 'status') {
+      const status = form.get('status');
+      if (!isStatusChoice(status)) throw new PublishingError('Choose On sale, Coming soon or Hidden.');
+      await setProductStatus(sql, { slug, status, root: process.cwd() });
+      saved = status;
     } else if (action === 'price') {
       await setRegularPrice(sql, { slug, rupees: textField(form.get('price'), 20, true) });
     } else if (action === 'release') {
@@ -136,13 +139,20 @@ export async function POST(req: Request) {
       if (!rows.length) throw new PublishingError('Visibility actions require an existing third-party publication.', 409);
     } else if (action === 'create') {
       const title = textField(form.get('title'), 200, true);
+      // A new product starts as Hidden or Coming soon; it needs its file before it can be On sale.
+      const status = form.get('status') ?? 'hidden';
+      if (status !== 'hidden' && status !== 'coming-soon') throw new PublishingError('Choose Coming soon or Hidden. A new product can go on sale once its file is added.');
+      const price = textField(form.get('price'), 20);
+      const pricePaise = price ? Math.round(Number(price) * 100) : 0;
+      if (price && (!/^\d+(?:\.\d{1,2})?$/.test(price) || pricePaise <= 0 || pricePaise > 100000000)) throw new PublishingError('Enter a price in rupees, like 1 or 249.50, or leave it blank.');
+      saved = status;
       // Two products can share a name; the second gets -2, the third -3, and so on.
       const base = slug;
       let rows: Record<string, unknown>[] = [];
       for (let n = 1; n <= 20 && !rows.length; n++) {
         const candidate = n === 1 ? base : `${base.slice(0, 101 - String(n).length - 1)}-${n}`;
         rows = await sql`with created as (
-          insert into books(slug,title,price_inr,active,release_approved) values(${candidate},${title},0,false,false)
+          insert into books(slug,title,price_inr,active,release_approved) values(${candidate},${title},${pricePaise},${status === 'coming-soon'},false)
           on conflict (slug) do nothing returning slug
         ), audit as (insert into events(order_id,type,payload) select null,'admin.book.created',jsonb_build_object('slug',slug) from created)
         select slug from created`;
@@ -259,7 +269,7 @@ export async function POST(req: Request) {
     }
     revalidateStore(slug);
     // A new product opens straight into its editor; a deletion goes back to the list.
-    const target = action === 'delete' ? `/admin/products?notice=${encodeURIComponent('Product deleted.')}` : `/admin/products/${encodeURIComponent(slug)}?saved=1`;
+    const target = action === 'delete' ? `/admin/products?notice=${encodeURIComponent('Product deleted.')}` : `/admin/products/${encodeURIComponent(slug)}?saved=${saved}`;
     return NextResponse.redirect(new URL(target, req.url), 303);
   } catch (error) {
     const known = error instanceof PublishingError || error instanceof ContentError || error instanceof SaleError;

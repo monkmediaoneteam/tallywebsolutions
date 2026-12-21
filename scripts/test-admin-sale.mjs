@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createIsolatedDatabase } from './isolated-db.mjs';
 
-const { putOnSale, setRegularPrice, SaleError, fileCheck, validateAdminUpload, recordBookFile, recordBookCover, MAX_UPLOAD_BYTES } = await import('../src/lib/admin-sale.ts');
+const { putOnSale, setProductStatus, setRegularPrice, SaleError, fileCheck, validateAdminUpload, recordBookFile, recordBookCover, MAX_UPLOAD_BYTES } = await import('../src/lib/admin-sale.ts');
 const root = await mkdtemp(path.join(tmpdir(), 'admin-sale-'));
 await mkdir(path.join(root, 'private', 'books'), { recursive: true });
 const real = Buffer.alloc(5000, 3);
@@ -17,7 +17,7 @@ assert.deepEqual(await fileCheck(root, 'private:real.pdf'), { ok: true, reason: 
 assert.match((await fileCheck(root, 'private:sample.pdf')).reason, /placeholder/);
 assert.match((await fileCheck(root, 'private:gone.pdf')).reason, /missing/);
 assert.match((await fileCheck(root, null)).reason, /No file/);
-assert.match((await fileCheck(root, 'https://files.example.com/x.pdf')).reason, /Upload the product file/);
+assert.match((await fileCheck(root, 'https://files.example.com/x.pdf')).reason, /no checksum/, 'a linked file must have been checked');
 
 const { db } = await createIsolatedDatabase();
 const sql = async (parts, ...values) => (await db.query(parts.reduce((s, p, i) => s + (i ? `$${i}` : '') + p, ''), values)).rows;
@@ -40,9 +40,25 @@ try {
   assert.equal((await book('placeholder-book')).release_approved, false, 'a placeholder never goes on sale');
   await assert.rejects(putOnSale(sql, { slug: 'no-file', root }), /Upload the product file before/i);
   await assert.rejects(putOnSale(sql, { slug: 'free-book', root }), /price/i);
-  await assert.rejects(putOnSale(sql, { slug: 'remote-book', root }), /Upload the product file/i);
+  await assert.rejects(putOnSale(sql, { slug: 'remote-book', root }), /no checksum/i);
   await assert.rejects(putOnSale(sql, { slug: 'author-book', root }), /author submission/i, 'author books keep their review process');
   await assert.rejects(putOnSale(sql, { slug: 'missing', root }), (e) => e.status === 404);
+
+  // One status per product: On sale needs a price and file, Coming soon and Hidden need neither.
+  const state = async (slug) => { const [b] = await sql`select active, release_approved from books where slug=${slug}`; return [b.active, b.release_approved]; };
+  await setProductStatus(sql, { slug: 'no-file', status: 'hidden', root });
+  assert.deepEqual(await state('no-file'), [false, false]);
+  await setProductStatus(sql, { slug: 'no-file', status: 'coming-soon', root });
+  assert.deepEqual(await state('no-file'), [true, false], 'Coming soon works with no file');
+  await setProductStatus(sql, { slug: 'free-book', status: 'hidden', root });
+  await assert.rejects(setProductStatus(sql, { slug: 'free-book', status: 'on-sale', root }), /price/i);
+  assert.deepEqual(await state('free-book'), [false, false], 'a refused On sale changes nothing');
+  await setProductStatus(sql, { slug: 'real-book', status: 'coming-soon', root });
+  assert.deepEqual(await state('real-book'), [true, false], 'an on-sale product can go back to Coming soon');
+  await setProductStatus(sql, { slug: 'real-book', status: 'hidden', root });
+  await setProductStatus(sql, { slug: 'real-book', status: 'on-sale', root });
+  assert.deepEqual(await state('real-book'), [true, true], 'On sale also shows a hidden product');
+  await assert.rejects(setProductStatus(sql, { slug: 'author-book', status: 'hidden', root }), SaleError);
 
   await setRegularPrice(sql, { slug: 'real-book', rupees: '1' });
   assert.equal((await book('real-book')).price_inr, 100);

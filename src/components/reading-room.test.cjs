@@ -107,7 +107,7 @@ const priceHtml = renderToStaticMarkup(React.createElement(PriceView, { book: sa
 assert.match(priceHtml, /<s[^>]*>₹299<\/s>/);
 assert.match(priceHtml, /₹252/);
 assert.match(priceHtml, /₹47 off/);
-assert.match(renderToStaticMarkup(React.createElement(PriceView, { book: { ...saleBook, saleable: false, comingSoon: false } })), /Not yet on sale/);
+assert.match(renderToStaticMarkup(React.createElement(PriceView, { book: { ...saleBook, saleable: false, comingSoon: false } })), /Coming soon/);
 assert.match(renderToStaticMarkup(React.createElement(PriceView, { book: { ...saleBook, saleable: false, comingSoon: true } })), /Coming soon/);
 {
   const Failed = load("app/(store)/checkout/CheckoutForm.tsx", { "@/components/usePricing": { useCoupon: () => ["", () => {}], usePricing: () => ({ pricing: null, loading: false, failed: true, setPricing() {} }) } }).default;
@@ -187,7 +187,7 @@ assert.match(checkoutError(429, "rate_limit").message, /wait/);
 assert.match(checkoutError(409, "A selected product is not available for sale.").message, /review your selection/);
 assert.doesNotMatch(checkoutError(403, "Invalid origin.").message, /origin/);
 const render = (props) => renderToStaticMarkup(React.createElement(CheckoutForm, { books: [book], ...props }));
-assert.match(render({ enabled: true }), /Your bag is empty/);
+assert.match(render({ enabled: true }), /Your cart is empty/);
 cart = { ...cart, slugs: [book.slug] };
 const gated = render({ enabled: false });
 assert.match(gated, /Online ordering is currently unavailable/);
@@ -224,13 +224,13 @@ async function checkPausedSelection() {
   assert.match(selected, /Actual title/);
   assert.match(selected, /Saved for later/);
   assert.match(selected, /Online ordering is currently unavailable/);
-  assert.match(selected, /Not yet on sale/);
+  assert.match(selected, /Coming soon/);
   const unapprovedPrice = renderToStaticMarkup(React.createElement(CartContents, { books: [{ ...pendingBook, price_inr: 100 }], enabled: false }));
   assert.doesNotMatch(unapprovedPrice, /₹/);
   assert.match(selected, /<button[^>]+disabled=""[^>]*>Checkout unavailable/);
   assert.doesNotMatch(selected, /₹0|Remove unavailable titles|no longer available/);
   assert.match(render({ enabled: false, books: [pendingBook] }), /Payment unavailable/);
-  assert.match(render({ enabled: false, books: [pendingBook] }), /Not yet on sale/);
+  assert.match(render({ enabled: false, books: [pendingBook] }), /Coming soon/);
   assert.doesNotMatch(render({ enabled: false, books: [{ ...pendingBook, price_inr: 100 }] }), /₹/);
   const priced = publicBook({ ...record, price_inr: 29900, sale_price_inr: 25200 });
   const bag = renderToStaticMarkup(React.createElement(CartContents, { books: [priced], enabled: true }));
@@ -243,7 +243,7 @@ async function checkPausedSelection() {
   assert.match(renderToStaticMarkup(React.createElement(CheckoutForm, { books: [priced], enabled: true, initialSlug: priced.slug })), /₹252/);
   cart.slugs = [];
   assert.equal(AddToCart({ ...props, enabled: true }).props.children[0].props.disabled, true);
-  assert.equal(AddToCart({ ...props, enabled: true }).props.children[0].props["aria-label"], `Unavailable: ${pendingBook.title}`);
+  assert.equal(AddToCart({ ...props, enabled: true }).props.children[0].props["aria-label"], `Coming soon: ${pendingBook.title}`);
   assert.equal(AddToCart({ ...props, saveable: false }).props.children[0].props.disabled, true);
   const CartPage = load("app/(store)/cart/page.tsx", { "@/lib/db": { getBooks: async () => [
     { ...record, price_inr: 0, release_approved: false },

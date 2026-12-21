@@ -161,7 +161,7 @@ export async function POST(req: Request) {
     if ([...parts.values()].some(inside => inside.length < 2)) return reply("A selected bundle is not available for sale.", 409);
     const delivered = (books as Book[]).flatMap(book => parts.get(book.slug) ?? [book]);
     if (new Set(delivered.map(book => book.slug)).size !== delivered.length)
-      return reply("Your bag has a bundle and an add-on that is already inside it, or two bundles that share add-ons. Remove one and try again.", 409);
+      return reply("Your cart has a bundle and an add-on that is already inside it, or two bundles that share add-ons. Remove one and try again.", 409);
     if (!previewMode) {
       for (const book of delivered) {
         if (!book?.file_url || !normaliseFileType(book.file_format)) return reply("Purchased file is not configured for delivery.", 503);

@@ -152,7 +152,7 @@ export const SECTION_TYPES: SectionType[] = [
       { question: "How do I get my add-on?", answer: "Download it right after payment, from your order page or library." },
       { question: "Do I need an account?", answer: "No. Check out with your email; sign in later to see your library." },
       { question: "What do I receive?", answer: "TallyPrime TDL source code or TCP files, licensed for your own use. Each page states the version it supports." },
-      { question: "Can I buy several add-ons?", answer: "Yes. Add them to your bag and pay once." },
+      { question: "Can I buy several add-ons?", answer: "Yes. Add them to your cart and pay once." },
       { question: "Can I get a refund?", answer: "If a file won't open or doesn't work with the stated TallyPrime version, we replace or refund it." }] },
     summary: (s, blocks) => `${(s.heading as string) || "Good to know"} · ${blocks.length} question${blocks.length === 1 ? "" : "s"}`,
   },

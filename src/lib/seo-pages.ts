@@ -22,7 +22,7 @@ export const STATIC_PAGES: PageEntry[] = [
   { path: "/login", label: "Sign in", group: "Account & checkout", defaults: { title: "Sign in", robots: NOINDEX } },
   { path: "/signup", label: "Create account", group: "Account & checkout", defaults: { title: "Create account", robots: NOINDEX } },
   { path: "/wishlist", label: "Your wishlist", group: "Account & checkout", defaults: { title: "Your wishlist", robots: NOINDEX } },
-  { path: "/cart", label: "Your bag", group: "Account & checkout", defaults: { title: "Your bag", robots: NOINDEX } },
+  { path: "/cart", label: "Your cart", group: "Account & checkout", defaults: { title: "Your cart", robots: NOINDEX } },
   { path: "/checkout", label: "Checkout", group: "Account & checkout", defaults: { title: "Checkout", robots: NOINDEX } },
   { path: "/library", label: "Your library", group: "Account & checkout", defaults: { title: "Your library", robots: NOINDEX } },
 ];

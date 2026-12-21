@@ -12,7 +12,7 @@ export default function AddToCart({ slug, title, enabled, saleable, saveable, va
   const inBundle = cart.ready ? (cart.coveredByBundle?.(slug) ?? null) : null;
   const full = cart.slugs.length >= 20;
   const canSave = saleable || (!enabled && saveable);
-  const label = inBundle ? "Included in bunch" : !canSave ? "Unavailable" : full ? "Cart is full" : enabled ? "Add to cart" : "Save for later";
+  const label = inBundle ? "Included in bundle" : !canSave ? (saveable ? "Coming soon" : "Unavailable") : full ? "Cart is full" : enabled ? "Add to cart" : "Save for later";
   return <div className="cart-control" data-in-bundle={inBundle ? "true" : undefined}>
     {added ? <button type="button" className="btn btn-ghost card-add" onClick={() => cart.openDrawer?.()}><Check size={17} aria-hidden="true" /> In your cart</button>
       : <motion.button className={`btn ${inBundle ? "btn-ghost" : "btn-primary"} card-add`} type="button" disabled={!cart.ready || (!inBundle && (!canSave || full))}

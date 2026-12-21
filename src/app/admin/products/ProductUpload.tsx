@@ -47,7 +47,7 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
       sending = false; // a late, throttled progress event must not overwrite the messages below
       setStatus("Checking the file...");
       await post({ action: "finalize", slug, kind, fileType, pathname: ticket.pathname, name: file.name, replace });
-      setStatus(isFile ? `${file.name} saved. Put the product on sale when ready.` : "Cover saved.");
+      setStatus(isFile ? `${file.name} saved. Choose On sale when you are ready to sell it.` : "Cover saved.");
       setReplacing(false);
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Upload failed."); setStatus(""); }
@@ -55,12 +55,12 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
   }
   async function attachLink() {
     setError(""); setStatus("");
-    if (attached && !window.confirm(isFile ? `Replace ${attached.name}?${onSale ? " The product goes off sale until you put it on sale again." : ""}` : "Replace the current cover?")) return;
+    if (attached && !window.confirm(isFile ? `Replace ${attached.name}?${onSale ? " The product moves to Coming soon until you choose On sale again." : ""}` : "Replace the current cover?")) return;
     setBusy(true);
     try {
       setStatus(isFile ? "Downloading and checking the file..." : "Checking the image...");
       await post({ action: "link", slug, kind, url: link.trim(), ...(isFile ? { fileType: fileTypeFromName(link.trim().split("?")[0]) } : {}), replace: !!attached });
-      setStatus(isFile ? "File linked. Put the product on sale when ready." : "Cover linked."); setLink("");
+      setStatus(isFile ? "File linked. Choose On sale when you are ready to sell it." : "Cover linked."); setLink("");
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not link the file."); setStatus(""); }
     finally { setBusy(false); }
@@ -69,7 +69,7 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
     if (busy) return;
     if (attached && !replacing) {
       const warning = isFile
-        ? `Replace ${attached.name}?${onSale ? " The product goes off sale until you put it on sale again." : ""}`
+        ? `Replace ${attached.name}?${onSale ? " The product moves to Coming soon until you choose On sale again." : ""}`
         : "Replace the current cover?";
       if (!window.confirm(warning)) return;
       setReplacing(true);
@@ -90,7 +90,7 @@ export default function ProductUpload({ slug, kind, attached, onSale = false }: 
             <p className="text-ink-soft">{attached.detail}</p>
           </div>
         </div>
-      : <p className="rounded-2 border border-dashed border-line-2 p-3 text-sm text-ink-soft">{isFile ? "No file attached yet. Customers receive this file after paying." : "No cover yet. The store shows the product icon instead."}</p>}
+      : <p className="rounded-2 border border-dashed border-line-2 p-3 text-sm text-ink-soft">{isFile ? "No file yet. Only needed before the product goes On sale. Customers receive it after paying." : "No cover yet. The store shows the product icon instead."}</p>}
     <button type="button" onClick={choose} disabled={busy} className="btn btn-ghost w-full">
       <Icon size={16} aria-hidden="true" />{busy ? "Uploading..." : attached ? `Replace ${noun}` : `Upload ${noun}`}
     </button>

@@ -24,7 +24,7 @@ export const isPrivateBlobUrl = (value: string) => {
   catch { return false; }
 };
 
-// What the Products screen shows before anyone clicks "Put on sale".
+// What the product page shows before anyone chooses On sale.
 export async function fileCheck(root: string, fileUrl: string | null, recordedSha: string | null = null): Promise<{ ok: boolean; reason: string | null }> {
   if (!fileUrl) return { ok: false, reason: "No file attached yet. Upload the product file before putting it on sale." };
   if (isPrivateBlobUrl(fileUrl) || isExternalFileUrl(fileUrl)) return /^[a-f0-9]{64}$/.test(recordedSha ?? "") ? { ok: true, reason: null } : { ok: false, reason: "The uploaded file has no checksum. Upload it again." };
@@ -70,6 +70,19 @@ export async function putOnSale(sql: Sql, { slug, root }: { slug: string; root: 
   select slug from changed`;
   if (changed.length !== 1) throw new SaleError("The product changed while saving. Reload and try again.", 409);
   return { sha };
+}
+
+/** Sets a product's status. On sale checks the price and file first; Coming soon and Hidden need neither. */
+export async function setProductStatus(sql: Sql, { slug, status, root }: { slug: string; status: "on-sale" | "coming-soon" | "hidden"; root: string }) {
+  if (status === "on-sale") await putOnSale(sql, { slug, root });
+  // Hidden keeps the sale approval as it was; choosing a status later sets it again.
+  const rows = await sql`with changed as (
+    update books set active=${status !== "hidden"}, release_approved=case when ${status === "coming-soon"} then false else release_approved end
+    where slug=${slug} and not coalesce(third_party, false) returning slug
+  ), audit as (insert into events(order_id,type,payload)
+    select null,'admin.book.status',jsonb_build_object('slug',slug,'status',${status}::text) from changed)
+  select slug from changed`;
+  if (!rows.length) throw new SaleError("Product not found, or it is a developer submission.", 404);
 }
 
 // A price edit changes what is charged, not the file or rights, so the release stands.
@@ -128,7 +141,7 @@ export const ALREADY_ATTACHED = {
 export const cleanFileName = (value: unknown) =>
   typeof value === "string" ? value.split(/[\\/]/).pop()!.replace(/[\x00-\x1f<>]/g, "").trim().slice(0, 120) : "";
 
-// A new product file replaces the old one only when asked to, and takes the product off sale until it is put on sale again.
+// A new product file replaces the old one only when asked to, and an on-sale product becomes Coming soon until On sale is chosen again.
 export async function recordBookFile(sql: Sql, { slug, url, bytes, pathname, fileType, name = "", replace = false }:
   { slug: string; url: string; bytes: Buffer; pathname: string; fileType: FileType | null; name?: string; replace?: boolean }) {
   const current = await firstParty(sql, slug);

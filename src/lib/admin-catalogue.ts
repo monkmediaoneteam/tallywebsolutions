@@ -63,5 +63,5 @@ export type { ProductStatus };
 export function productStatus(book: Parameters<typeof releaseChecklist>[0]): ProductStatus {
   if (book.third_party) return "submission";
   if (!book.active) return "hidden";
-  return releaseChecklist(book).every((item) => item.ok) ? "on-sale" : "not-on-sale";
+  return releaseChecklist(book).every((item) => item.ok) ? "on-sale" : "coming-soon";
 }

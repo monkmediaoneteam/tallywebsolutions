@@ -209,7 +209,7 @@ export default function AddOnShelf({ items }: { items: ShelfItem[] }) {
     <div className="shelf-caption">
       <div className="shelf-lines" ref={captionRef} aria-live="polite" />
       <p className="shelf-price">{current.onSale ? <><s>{rupees(current.regular)}</s> {rupees(current.price)}</> : rupees(current.price)}
-        {!current.saleable && <span className="shelf-soon"> · Not yet on sale</span>}</p>
+        {!current.saleable && <span className="shelf-soon"> · Coming soon</span>}</p>
       <Link className="btn btn-primary" href={`/products/${encodeURIComponent(current.slug)}`}>View add-on <span aria-hidden="true">→</span></Link>
     </div>
     <div className="shelf-controls">

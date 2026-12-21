@@ -75,7 +75,7 @@ export default function CartProvider({ children, bundles = {}, gstRate = 0 }: { 
     add: (slug, options) => {
       const parentTitle = coveredByBundle(slug);
       if (parentTitle) {
-        setNotice(`This product is already in "${parentTitle}" bunch.`);
+        setNotice(`This product is already in "${parentTitle}" bundle.`);
         return;
       }
       const bundle = bundles[slug];
@@ -104,13 +104,13 @@ export default function CartProvider({ children, bundles = {}, gstRate = 0 }: { 
         <div className="bunch-confirm-head">
           <span className="bunch-confirm-icon" aria-hidden="true"><AlertCircle size={20} /></span>
           <div>
-            <h3 id="bunch-confirm-title">Keep &ldquo;{pendingBundle.title}&rdquo; bunch?</h3>
-            <p>You already selected {pendingBundle.overlapping.length === 1 ? "a product" : `${pendingBundle.overlapping.length} products`} from this bunch. Click right (&check;) to store the bunch instead, or cancel to keep your current selection.</p>
+            <h3 id="bunch-confirm-title">Keep &ldquo;{pendingBundle.title}&rdquo; bundle?</h3>
+            <p>You already selected {pendingBundle.overlapping.length === 1 ? "a product" : `${pendingBundle.overlapping.length} products`} from this bundle. Click right (&check;) to keep the bundle instead, or cancel to keep your current selection.</p>
           </div>
         </div>
         <div className="bunch-confirm-actions">
           <button type="button" className="btn btn-ghost" onClick={() => setPendingBundle(null)}><X size={16} aria-hidden="true" /> Cancel</button>
-          <button type="button" className="btn btn-primary" onClick={confirmPendingBundle}><Check size={16} aria-hidden="true" /> Keep bunch</button>
+          <button type="button" className="btn btn-primary" onClick={confirmPendingBundle}><Check size={16} aria-hidden="true" /> Keep bundle</button>
         </div>
       </div>
     </div>}
