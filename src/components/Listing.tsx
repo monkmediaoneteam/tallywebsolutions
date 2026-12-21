@@ -31,6 +31,7 @@ export default function Listing({ base, title, intro, banner, promo, books, para
         <form action={base} className="filter-search" role="search">
           {(["category", "author", "language", "format", "price", "sort"] as const).filter((k) => params[k]).map((k) => <input key={k} type="hidden" name={k} value={params[k]} />)}
           {params.offer && <input type="hidden" name="offer" value="1" />}
+          {params.soon && <input type="hidden" name="soon" value="1" />}
           <label className="field-label" htmlFor="listing-q">Search within results</label>
           <input id="listing-q" className="field-input" type="search" name="q" defaultValue={params.q} placeholder="Name or keyword" />
         </form>

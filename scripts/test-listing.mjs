@@ -8,7 +8,7 @@ const books = [b('alpha', { price: 15000 }), b('beta', { category_slug: 'crime',
   b('delta', { authorship: 'Ravi', author_slug: 'ravi', category_slug: 'science', isbn: '9781234567897' })];
 
 const p = L.parseListing({ q: '  ALPHA ', offer: '1', price: '200-499', sort: 'price-asc', page: '3', category: 'x y' });
-assert.deepEqual(p, { q: 'alpha', category: '', author: '', language: '', format: '', price: '200-499', offer: true, sort: 'price-asc', page: 3 });
+assert.deepEqual(p, { q: 'alpha', category: '', author: '', language: '', format: '', price: '200-499', offer: true, soon: false, sort: 'price-asc', page: 3 });
 assert.equal(L.parseListing({ q: 'x'.repeat(500) }).q.length, 120);
 assert.equal(L.parseListing({ sort: 'drop', price: '5-6', page: '-1' }).sort, '');
 
@@ -35,4 +35,7 @@ const pages = L.paginate(Array.from({ length: 50 }, (_, i) => i), 9, 24);
 assert.deepEqual([pages.page, pages.pages, pages.total, pages.items.length], [3, 3, 50, 2], 'page clamps to the last page');
 assert.equal(L.listingHref('/search', { ...all, q: 'a b', page: 4 }, { language: 'Hindi' }), '/search?q=a+b&language=Hindi');
 assert.equal(L.listingHref('/search', { ...all, page: 1 }, { page: 2 }), '/search?page=2');
+const withSoon = [...books, b('soon-one', { saleable: false, comingSoon: true })];
+for (const q of [{ soon: '1' }, { sort: 'soon' }]) assert.deepEqual(L.filterBooks(withSoon, L.parseListing(q)).map(x => x.slug), ['soon-one'], 'Coming soon lists only coming-soon products');
+assert.equal(L.listingHref('/search', L.parseListing({ sort: 'soon' }), { sort: 'title' }), '/search?soon=1&sort=title', 're-sorting keeps the Coming soon filter');
 console.log('Listing checks passed: parsing caps, literal search, price bands, offers, sorts, family, facets, pagination, hrefs.');

@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export default async function Search({ searchParams }: { searchParams: Promise<Query> }) {
   const [query, books, categories, popularity, content] = await Promise.all([searchParams, getStoreBooks(), getCategories(), bestsellerSlugs(90, 200), getPublicContent()]);
   const params = parseListing(query);
-  return <><SeoHead path="/search" /><Listing base="/search" title={params.q ? `Results for "${params.q}"` : params.offer ? "Offers" : "All add-ons"} books={books} params={params}
+  return <><SeoHead path="/search" /><Listing base="/search" title={params.q ? `Results for "${params.q}"` : params.soon ? "Coming soon" : params.offer ? "Offers" : "All add-ons"} books={books} params={params}
     categories={categories} popularity={popularity} enabled={flag("COMMERCE_ENABLED")}
     promo={<SectionList list={sectionsAt(bannerSections(content.modules), "listing-above-results")} wrap="wrap listing-promo" />} /></>;
 }
