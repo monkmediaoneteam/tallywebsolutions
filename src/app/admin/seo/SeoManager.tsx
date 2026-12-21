@@ -149,7 +149,7 @@ function PageEditor({ selected, site, store }: { selected: Selected; site: SiteS
     </div>
     <div className="grid gap-5 p-4 sm:p-5">
       <ErrorNote error={error} />
-      <div role="tablist" aria-label="SEO editor sections" className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" aria-label="SEO editor sections" className="am-tabs flex gap-1 border-b border-line">
         {TABS.map(([key, name]) => <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={tab === key} aria-controls={`panel-${key}`} onClick={() => setTab(key)}
           className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm ${tab === key ? "border-brand font-medium text-brand" : "border-transparent text-ink-soft hover:text-ink"}`}>{name}</button>)}
       </div>

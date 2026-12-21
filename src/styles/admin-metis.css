@@ -57,7 +57,7 @@
 .admin-metis .am-nav a[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand); }
 .admin-metis .am-nav svg { flex: none; color: var(--ink-mute); }
 .admin-metis .am-nav a[aria-current="page"] svg { color: var(--ink); }
-.admin-metis .am-nav-label { margin: 18px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-mute); }
+.admin-metis .am-nav-label { margin: 18px 12px 6px; font-size: 12px; font-weight: 600; color: var(--ink-mute); }
 
 .admin-metis .am-shell { min-width: 0; }
 .admin-metis .am-main { margin-left: var(--sidebar-width); padding: calc(var(--header-height) + 24px) 28px 48px; min-width: 0; }
@@ -96,7 +96,7 @@
 .admin-metis .am-stats { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .admin-metis .am-stat { display: flex; gap: 14px; align-items: flex-start; padding: 18px; }
 .admin-metis .am-stat-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; background: var(--bg-3); color: var(--ink-soft); }
-.admin-metis .am-stat-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-mute); }
+.admin-metis .am-stat-label { font-size: 13px; font-weight: 600; color: var(--ink-mute); }
 .admin-metis .am-stat-value { margin-top: 4px; font-size: 26px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .admin-metis .am-delta { margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--ink-mute); }
 .admin-metis .am-delta.good { color: var(--success); }
@@ -120,7 +120,7 @@
 
 /* ---------- tables and pills ---------- */
 .admin-metis table { width: 100%; border-collapse: collapse; }
-.admin-metis th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-mute); background: var(--bg-2); padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.admin-metis th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-mute); background: var(--bg-2); padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .admin-metis td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .admin-metis tr:last-child td { border-bottom: 0; }
 .admin-metis .am-table-wrap { overflow-x: auto; }
@@ -136,12 +136,33 @@
 /* notices and errors keep their meaning */
 .admin-metis [role="alert"] { border-radius: 8px; }
 
-.admin-metis .am-order-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; width: 100%; }
-.admin-metis .am-order-filter label { flex: 0 1 160px; }
+.admin-metis .am-order-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; }
+.admin-metis .am-dates summary { display: inline-flex; align-items: center; min-height: 36px; cursor: pointer; color: var(--ink-soft); font-size: 13px; }
+.admin-metis .am-dates > div { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.admin-metis .am-dates label { flex: 1 1 130px; font-size: 13px; }
+.admin-metis .am-dates[open] { flex-basis: 100%; max-width: 460px; }
+.admin-metis .am-clear { display: inline-flex; align-items: center; min-height: 36px; color: var(--brand); font-size: 13px; }
 .admin-metis .am-order-filter .wide { flex: 1 1 260px; max-width: 420px; }
 
 .admin-metis .am-product-filter { display: flex; flex: 1 1 420px; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .admin-metis .am-product-filter > input[type="search"] { flex: 1 1 220px; width: auto; max-width: 380px; }
+
+/* Sentence case everywhere in the admin. */
+.admin-metis .uppercase:not(input) { text-transform: none; letter-spacing: normal; }
+
+/* ---------- foldable lists (categories, advanced content) ---------- */
+.admin-metis .am-folds > details + details { border-top: 1px solid var(--line); }
+.admin-metis .am-folds summary { display: flex; align-items: center; gap: 4px 12px; min-height: 56px; padding: 10px 16px; cursor: pointer; list-style: none; }
+.admin-metis .am-folds summary::-webkit-details-marker { display: none; }
+.admin-metis .am-folds summary > svg { flex: none; color: var(--ink-mute); transition: rotate .15s; }
+.admin-metis .am-folds details[open] > summary > svg { rotate: 180deg; }
+.admin-metis .am-fold-name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.admin-metis .am-fold-note { color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
+.admin-metis .am-fold-body { padding: 6px 16px 20px; }
+
+/* ---------- paid orders to fix ---------- */
+.admin-metis .am-fixes > li { display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 12px 16px; }
+.admin-metis .am-fixes > li + li { border-top: 1px solid var(--line); }
 
 /* ---------- lists: toolbar, filter chips, pager, simple rows ---------- */
 .admin-metis .am-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
@@ -202,35 +223,75 @@
 }
 @media (prefers-reduced-motion: reduce) { .admin-metis :is(.am-drawer, .am-backdrop, .am-dialog) { transition-duration: .01s; } .admin-metis .am-spin { animation-duration: 2s; } }
 
-/* ---------- phones: each table row becomes a card, so nothing sits off screen ---------- */
+/* ---------- phones: lists instead of tables. One compact row each; tap it to open, "⋯" for the rest ---------- */
+@media (min-width: 701px) { .admin-metis :is(.am-rows, .am-pick-bar, .am-bulk) { display: none !important; } }
+.admin-metis .am-rows { margin: 0; padding: 0; list-style: none; }
+.admin-metis .am-rows > li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 4px 10px 16px; border-top: 1px solid var(--line); }
+.admin-metis .am-rows > li:first-child { border-top: 0; }
+.admin-metis .am-rows > li:active, .admin-metis .am-rows > li.on { background: #eff6ff; }
+.admin-metis .am-rows > li.dim > :is(.am-row-text, .am-row-banner) { opacity: .6; }
+.admin-metis .am-rows > li > input[type="checkbox"] { flex: none; width: 22px; height: 22px; accent-color: var(--brand); }
+.admin-metis .am-rows > li > :is(img, span:first-child):not(.am-row-banner) { width: 48px; height: 48px; border-radius: 8px; }
+.admin-metis .am-row-banner { flex: none; overflow: hidden; width: 84px; height: 48px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-3); }
+.admin-metis .am-row-text { flex: 1; min-width: 0; }
+.admin-metis .am-row-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.admin-metis .am-row-title::after { content: ""; position: absolute; inset: 0; } /* the whole row is the tap target */
+.admin-metis .am-row-title:focus-visible { outline: 0; }
+.admin-metis .am-row-title:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
+.admin-metis .am-row-sub { overflow: hidden; color: var(--ink-soft); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-metis .am-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 4px; color: var(--ink-soft); font-size: 13px; }
+.admin-metis .am-row-end { align-self: flex-start; padding-right: 12px; font-size: 15px; font-weight: 600; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin-metis .am-row-tools { display: flex; }
+.admin-metis .am-more { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); }
+.admin-metis .am-row-tools .am-more { width: 38px; }
+.admin-metis .am-more:is(:active, [data-popup-open]) { background: var(--bg-3); color: var(--ink); }
+.admin-metis .am-more:disabled { opacity: .3; }
+.admin-metis .am-pick-bar { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line); background: var(--bg-2); color: var(--ink-soft); font-size: 13px; }
+.admin-metis .am-pick-bar span { margin-right: auto; }
+.admin-metis .am-pick-bar button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--brand); font-weight: 500; }
+.admin-metis .am-bulk { position: fixed; inset: auto 0 0; z-index: 35; display: grid; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fff; box-shadow: 0 -6px 20px rgb(0 0 0 / .08); }
+.admin-metis .am-bulk > div { display: flex; gap: 6px; }
+.admin-metis .am-bulk .btn { flex: 1 1 auto; justify-content: center; padding-inline: 8px; white-space: nowrap; }
+.admin-metis .am-bulk .btn-danger { flex: none; width: 44px; }
+.admin-metis .am-menu-pos { z-index: 80; }
+.admin-metis .am-pop { min-width: 210px; max-width: calc(100vw - 24px); padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgb(0 0 0 / .16); outline: 0; transform-origin: var(--transform-origin); transition: opacity .12s ease-out, transform .12s ease-out; }
+.admin-metis .am-pop:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: scale(.97); }
+.admin-metis .am-pop-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; font-size: 15px; outline: 0; cursor: default; user-select: none; }
+.admin-metis .am-pop-item[data-highlighted] { background: var(--bg-3); }
+.admin-metis .am-pop-item[data-disabled] { opacity: .4; }
+.admin-metis .am-pop-item.danger { color: var(--danger); }
 @media (max-width: 700px) {
   .admin-metis .am-toolbar { align-items: stretch; flex-direction: column; }
   .admin-metis .am-toolbar-search { flex: none; width: 100%; max-width: none; }
-  .admin-metis .am-order-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-metis .am-order-filter .wide { grid-column: 1 / -1; max-width: none; }
+  .admin-metis .am-order-filter { gap: 6px 8px; }
+  .admin-metis .am-order-filter .wide { flex: 1 1 0; min-width: 0; max-width: none; }
+  .admin-metis .am-dates { margin-right: auto; }
+  .admin-metis .am-folds summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .admin-metis .am-folds summary > .am-fold-name:first-child { grid-column: 1 / 3; }
+  .admin-metis .am-folds summary > .am-fold-note { grid-row: 2; grid-column: 2; }
+  .admin-metis .am-folds summary > .am-fold-name:first-child + .am-fold-note { grid-column: 1 / 3; }
+  .admin-metis .am-folds summary > :is(.am-pill, svg) { grid-row: 1 / span 2; }
+  .admin-metis .am-folds summary > .am-pill { grid-column: 3; }
+  .admin-metis .am-folds summary > svg { grid-column: 4; }
+  .admin-metis .am-tabs button { flex: 1; padding-inline: 4px; min-height: 44px; }
+  .admin-metis .am-stack, .admin-metis .am-stack tbody { display: block; }
+  .admin-metis .am-stack thead { display: none; }
+  .admin-metis .am-stack tr { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 12px 16px; }
+  .admin-metis .am-stack td { padding: 0; border: 0; }
+  .admin-metis .am-stack td:first-child, .admin-metis .am-stack td:has(select) { flex: 0 0 100%; max-width: none; }
   .admin-metis .am-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .admin-metis .am-stat { padding: 14px; }
   .admin-metis .am-stat-icon { display: none; }
   .admin-metis .am-stat-value { font-size: 22px; }
   .admin-metis .am-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .admin-metis .am-cards form:not(.contents) > button { min-height: 38px; }
   .admin-metis .am-product-filter { flex: none; }
   .admin-metis .am-product-filter > input[type="search"] { flex: 1 1 0; min-width: 0; max-width: none; }
-  .admin-metis .am-products tr { position: relative; }
-  .admin-metis .am-products td.pick { position: absolute; right: 16px; top: 16px; }
-  .admin-metis .am-products td.pick input { width: 22px; height: 22px; }
-  .admin-metis .am-products td.name { padding-right: 36px; }
   .admin-metis .am-page-actions { width: 100%; }
-  .admin-metis table.am-cards, .admin-metis .am-cards tbody { display: block; min-width: 0; }
-  .admin-metis .am-cards thead { display: none; }
-  .admin-metis .am-cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 14px 16px; border-top: 1px solid var(--line); }
-  .admin-metis .am-cards tbody tr:first-child { border-top: 0; }
-  .admin-metis .am-cards td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
-  .admin-metis .am-cards td.full { grid-column: 1 / -1; }
-  .admin-metis .am-cards td.off { display: none; }
-  .admin-metis .am-cards td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--ink-mute); }
-  .admin-metis .am-cards td .am-row-actions { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
-  .admin-metis .am-cards .am-row-actions > a, .admin-metis .am-cards .am-row-actions button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 8px; }
+  .admin-metis .am-desk { display: none !important; }
+  .admin-metis .am-fixes > li { flex-direction: column; align-items: stretch; }
+  .admin-metis .am-fixes .btn { width: 100%; justify-content: center; }
+  .admin-metis .am-fixes form { flex: 1; }
+  .admin-metis:has(.am-bulk) { padding-bottom: 120px; } /* the last rows stay reachable above the bulk bar */
 }
 
 /* Tablets: the product list drops File type and Orders, so nothing scrolls sideways. */

@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { rupees } from "@/lib/money";
 import AdminShell from "@/components/AdminShell";
+import { PhoneList, PhoneRow, shortDay } from "@/components/admin/PhoneList";
 import Pager from "@/components/admin/Pager";
 
 export const dynamic = "force-dynamic";
@@ -36,13 +37,17 @@ export default async function Customers({ searchParams }: { searchParams: Promis
         <nav className="am-chips" aria-label="Filter">{([[false, "Everyone"], [true, "Paid at least once"]] as const).map(([only, label]) =>
           <Link key={label} href={href(1, only)} aria-current={paidOnly === only ? "page" : undefined}>{label}</Link>)}</nav>
       </div>
-      {rows.length ? <table className="am-cards"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Paid</th><th>Spent</th><th>Last order</th></tr></thead>
+      {rows.length ? <><PhoneList label="Customers">{rows.map((c) => { const orders = `/admin/orders?${new URLSearchParams({ q: c.email })}`;
+        return <PhoneRow key={c.email} href={orders} title={c.name || c.email} sub={c.name ? c.email : undefined} end={c.spent ? rupees(c.spent) : undefined}
+          meta={<span>{c.orders} {c.orders === 1 ? "order" : "orders"}, {c.paid} paid · last {shortDay(c.last)}</span>}
+          actions={[{ label: "See orders", icon: "list", href: orders }, { label: "Email", icon: "mail", href: `mailto:${c.email}` }, ...(c.phone ? [{ label: `Call ${c.phone}`, icon: "call", href: `tel:${c.phone}` }] : [])]} />; })}</PhoneList>
+        <table className="am-desk"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Paid</th><th>Spent</th><th>Last order</th></tr></thead>
         <tbody>{rows.map((c) => <tr key={c.email}>
-          <td className="full"><Link className="font-medium hover:underline" href={`/admin/orders?${new URLSearchParams({ q: c.email })}`}>{c.name || c.email}</Link>{c.name && <span className="block break-all text-ink-soft">{c.email}</span>}</td>
-          <td data-label="Phone">{c.phone ? <a className="hover:underline" href={`tel:${c.phone}`}>{c.phone}</a> : "—"}</td>
-          <td data-label="Orders" className="tabular-nums">{c.orders}</td><td data-label="Paid" className="tabular-nums">{c.paid}</td>
-          <td data-label="Spent" className="tabular-nums">{rupees(c.spent)}</td>
-          <td data-label="Last order" className="whitespace-nowrap">{new Date(c.last).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td></tr>)}</tbody></table>
+          <td><Link className="font-medium hover:underline" href={`/admin/orders?${new URLSearchParams({ q: c.email })}`}>{c.name || c.email}</Link>{c.name && <span className="block break-all text-ink-soft">{c.email}</span>}</td>
+          <td>{c.phone ? <a className="hover:underline" href={`tel:${c.phone}`}>{c.phone}</a> : "—"}</td>
+          <td className="tabular-nums">{c.orders}</td><td className="tabular-nums">{c.paid}</td>
+          <td className="tabular-nums">{rupees(c.spent)}</td>
+          <td className="whitespace-nowrap">{new Date(c.last).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td></tr>)}</tbody></table></>
         : <p className="p-8 text-center text-ink-soft">{q || paidOnly ? "No customers match." : "No customers yet. They appear here after their first order."}</p>}
       <Pager page={page} size={PAGE} total={total} href={href} />
     </div>

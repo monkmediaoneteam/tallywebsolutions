@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Copy, ExternalLink, Eye, EyeOff, Pencil, Plus, Rota
 import { isAdmin } from "@/lib/admin-auth";
 import { readSiteSetting } from "@/lib/site-settings";
 import AdminShell from "@/components/AdminShell";
+import { PhoneList, PhoneRow } from "@/components/admin/PhoneList";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { HOME_SLOT_POSITIONS, MAX_SECTIONS, SECTION_TYPES, cleanLayout, defaultLayout, resolveSection, typeOf } from "@/lib/home-sections";
 
@@ -56,7 +57,16 @@ export default async function HomepageSections({ searchParams }: { searchParams:
     {saved && <p className="mb-4 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">Saved. The storefront is updated.</p>}
     {error && <p className="mb-4 rounded-2 border border-danger/30 bg-danger/10 px-4 py-3 text-[15px] text-danger" role="alert"><strong>Not saved.</strong> {error}</p>}
 
-    <div className="overflow-hidden rounded-xl border border-line bg-white"><div className="overflow-x-auto"><table className="am-cards w-full text-sm">
+    <div className="overflow-hidden rounded-xl border border-line bg-white"><PhoneList label="Homepage sections">{rows.map(({ s, t, r }, i) => {
+      const name = (r.settings.heading as string) || t.label, edit = `/admin/homepage/${encodeURIComponent(s.id)}`;
+      const post = (action: string, extra: Record<string, string> = {}) => ({ url: ACTION, fields: { id: s.id, action, ...extra } });
+      return <PhoneRow key={s.id} href={edit} title={name} dim={!s.enabled} sub={t.summary ? t.summary(r.settings, r.blocks) : t.description} meta={s.enabled ? undefined : <span className="am-pill">Hidden</span>}
+        tools={(["up", "down"] as const).map((d) => <form key={d} action={ACTION} method="post"><Hidden id={s.id} action="move" extra={{ direction: d }} />
+          <button type="submit" className="am-more" aria-label={`Move ${name} ${d}`} disabled={d === "up" ? i === 0 : i === rows.length - 1}>{d === "up" ? <ArrowUp size={18} aria-hidden="true" /> : <ArrowDown size={18} aria-hidden="true" />}</button></form>)}
+        actions={[{ label: "Edit", icon: "edit", href: edit }, { label: s.enabled ? "Hide from homepage" : "Show on homepage", icon: s.enabled ? "hide" : "show", post: post("toggle") },
+          ...(!t.singleton ? [{ label: "Duplicate", icon: "copy", post: post("duplicate") }] : []),
+          ...(t.removable ? [{ label: "Delete", icon: "delete", danger: true, post: post("delete"), confirm: `Delete the section "${name}"? This cannot be undone.` }] : [])]} />;
+    })}</PhoneList><div className="am-desk overflow-x-auto"><table className="w-full text-sm">
       <thead className="bg-bg-2"><tr className="text-left text-ink-soft">
         <th scope="col" className="w-10 p-3 font-medium">#</th><th scope="col" className="p-3 font-medium">Section</th><th scope="col" className="p-3 font-medium">Type</th>
         <th scope="col" className="p-3 font-medium">Shown</th><th scope="col" className="p-3 text-right font-medium">Order</th><th scope="col" className="p-3 text-right font-medium">Actions</th>
@@ -66,19 +76,19 @@ export default async function HomepageSections({ searchParams }: { searchParams:
         const edit = `/admin/homepage/${encodeURIComponent(s.id)}`;
         const summary = t.summary ? t.summary(r.settings, r.blocks) : t.description;
         return <tr key={s.id} data-section-id={s.id} className={`border-t border-line hover:bg-bg-2 ${s.enabled ? "" : "opacity-60"}`}>
-          <td className="off p-3 tabular-nums text-ink-soft">{i + 1}</td>
-          <td className="full p-3"><a href={edit} className="font-medium hover:underline">{name}</a><p className="max-w-md text-xs text-ink-soft">{summary}</p></td>
-          <td className="off p-3 text-ink-soft">{t.label}</td>
-          <td data-label="On the homepage" className="p-3"><form action={ACTION} method="post"><Hidden id={s.id} action="toggle" />
+          <td className="p-3 tabular-nums text-ink-soft">{i + 1}</td>
+          <td className="p-3"><a href={edit} className="font-medium hover:underline">{name}</a><p className="max-w-md text-xs text-ink-soft">{summary}</p></td>
+          <td className="p-3 text-ink-soft">{t.label}</td>
+          <td className="p-3"><form action={ACTION} method="post"><Hidden id={s.id} action="toggle" />
             <button type="submit" className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${s.enabled ? "bg-brand/10 text-brand" : "bg-bg-3 text-ink-soft"}`}
               aria-label={`${s.enabled ? "Hide" : "Show"} ${name}`} title={s.enabled ? "Showing: click to hide" : "Hidden: click to show"}>
               {s.enabled ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}{s.enabled ? "Showing" : "Hidden"}</button></form></td>
-          <td data-label="Move" className="p-3"><div className="am-row-actions flex justify-end gap-1">
+          <td className="p-3"><div className="flex justify-end gap-1">
             {(["up", "down"] as const).map((d) => <form key={d} action={ACTION} method="post"><Hidden id={s.id} action="move" extra={{ direction: d }} />
               <button type="submit" className={icon} aria-label={`Move ${name} ${d}`} disabled={d === "up" ? i === 0 : i === rows.length - 1}>
                 {d === "up" ? <ArrowUp size={16} aria-hidden="true" /> : <ArrowDown size={16} aria-hidden="true" />}</button></form>)}
           </div></td>
-          <td className="full p-3"><div className="am-row-actions flex justify-end gap-1">
+          <td className="p-3"><div className="flex justify-end gap-1">
             <a href={edit} className={icon} title="Edit" aria-label={`Edit ${name}`}><Pencil size={16} aria-hidden="true" /></a>
             {!t.singleton && <form action={ACTION} method="post"><Hidden id={s.id} action="duplicate" />
               <button type="submit" className={icon} title="Duplicate" aria-label={`Duplicate ${name}`}><Copy size={16} aria-hidden="true" /></button></form>}

@@ -63,7 +63,7 @@ export function AdminMenu({ active }: { active: AdminSection }) {
     <Drawer.Portal className="admin-metis am-layer">
       <Drawer.Backdrop className="am-backdrop" />
       <Drawer.Viewport className="am-drawer-view">
-        <Drawer.Popup className="am-drawer">
+        <Drawer.Popup className="am-drawer" finalFocus={(how) => how === "keyboard"}>
           <div className="am-drawer-top">
             <Drawer.Title className="font-semibold">Menu</Drawer.Title>
             <Drawer.Close className="round-btn" aria-label="Close menu"><X size={18} aria-hidden /></Drawer.Close>

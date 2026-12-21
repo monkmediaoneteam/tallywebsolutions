@@ -143,17 +143,17 @@ export default function BulkFiles({ books }: { books: Book[] }) {
     </div>
 
     {rows.length > 0 && <>
-      <div className="overflow-x-auto rounded-xl border border-line bg-white">
-        <table className="w-full text-left text-sm"><thead className="border-b border-line bg-bg-2 text-xs uppercase tracking-wide text-ink-soft"><tr>
+      <div className="overflow-hidden rounded-xl border border-line bg-white">
+        <table className="am-stack w-full text-left text-sm"><thead className="border-b border-line bg-bg-2 text-xs uppercase tracking-wide text-ink-soft"><tr>
           <th className="p-3 font-medium">File</th><th className="p-3 font-medium">Product</th><th className="p-3 font-medium">Now</th><th className="p-3 font-medium">Result</th></tr></thead>
           <tbody>{rows.map((r) => { const book = bySlug.get(r.slug);
             return <tr key={r.id} className="border-b border-line last:border-0 align-top">
-              <td className="p-3"><span className="break-words font-medium">{r.name}</span><span className="block text-xs text-ink-mute">{FILE_TYPES[r.type].label} · {r.bytes ? `${(r.bytes.length / 1024).toFixed(1)} KB` : "Linked file"}</span></td>
+              <td className="p-3"><span className="font-medium [overflow-wrap:anywhere]">{r.name}</span><span className="block text-xs text-ink-mute">{FILE_TYPES[r.type].label} · {r.bytes ? `${(r.bytes.length / 1024).toFixed(1)} KB` : "Linked file"}</span></td>
               <td className="p-3"><label className="sr-only" htmlFor={`m-${r.id}`}>Product for {r.name}</label>
-                <select id={`m-${r.id}`} className="field-input min-w-56" value={r.slug} disabled={running || r.state !== "ready"} onChange={(e) => patch(r.id, { slug: e.target.value })}>
+                <select id={`m-${r.id}`} className="field-input w-full" value={r.slug} disabled={running || r.state !== "ready"} onChange={(e) => patch(r.id, { slug: e.target.value })}>
                   <option value={NEW}>Create a new product: {r.title}</option><option value="">Skip this file</option>{books.map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}</select>
-                {r.slug === NEW && <label className="mt-2 flex items-center gap-2 text-xs text-ink-soft">Price ₹
-                  <input inputMode="decimal" className="field-input !min-h-9 w-28" placeholder="e.g. 250" value={r.price} disabled={running || r.state !== "ready"}
+                {r.slug === NEW && <label className="mt-2 flex items-center gap-2 text-xs text-ink-soft"><span className="shrink-0">Price ₹</span>
+                  <input inputMode="decimal" className="field-input !min-h-9 !w-24 shrink-0" placeholder="e.g. 250" value={r.price} disabled={running || r.state !== "ready"}
                     onChange={(e) => patch(r.id, { price: e.target.value.replace(/[^0-9.]/g, "") })} /><span>blank = stays Hidden</span></label>}
                 {duplicates.has(r.slug) && <span className="mt-1 block text-xs text-danger">Two files point at this product.</span>}</td>
               <td className="p-3 text-ink-soft">{r.slug === NEW ? "new" : book ? `${book.hasFile ? book.format || "file" : "no file"}${book.onSale ? " · on sale" : ""}` : "—"}</td>

@@ -81,7 +81,7 @@ export default function ImageField({ name, label, value = "", hint, ratio = "16 
       onComplete={(file) => { setPending(null); void upload(file); }} />}
     <span>{label}</span>
     <input type="hidden" name={name} value={url} />
-    <div className="relative overflow-hidden rounded-2 border border-line bg-bg-2" style={{ aspectRatio: ratio }}>
+    <div className="relative overflow-hidden rounded-2 border border-line bg-bg-2" style={url ? { aspectRatio: ratio } : { height: 120 }}>
       {url && brokenUrl !== url ? <img src={url} alt="" className="h-full w-full object-cover" onError={() => setBrokenUrl(url)} onLoad={(e) => { setBrokenUrl(""); setDims({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight, url }); }} />
         : <span className="grid h-full w-full place-items-center text-ink-soft"><span className="grid justify-items-center gap-1"><ImageUp size={22} aria-hidden="true" />{url ? "Image unavailable" : "No image yet"}</span></span>}
       {url && <button type="button" onClick={() => { setUrl(""); setStatus("Image removed. Save to apply."); }} disabled={busy}

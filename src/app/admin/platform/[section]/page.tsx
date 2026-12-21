@@ -1,5 +1,6 @@
+import { PhoneList, PhoneRow } from "@/components/admin/PhoneList";
 import { notFound, redirect } from "next/navigation";
-import { Save, Trash2, Plus, Eye, ArrowLeft } from "lucide-react";
+import { ChevronDown, Save, Trash2, Plus, Eye, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { isAdmin } from "@/lib/admin-auth";
 import { sql, getBook } from "@/lib/db";
@@ -71,18 +72,21 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
         </form>
         <Link href="/admin/platform/collections?new=1" className="btn btn-primary"><Plus size={16} aria-hidden />New bundle</Link>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-line bg-white">
-        <table className="am-cards w-full text-left text-sm">
+      <div className="overflow-hidden rounded-xl border border-line bg-white">
+        <PhoneList label="Bundles">{shown.map((r) => { const slug = String(r.slug), book = priced.get(slug), all = Array.isArray(r.book_slugs) ? (r.book_slugs as string[]).length : 0, out = notLive.get(slug) ?? [];
+          return <PhoneRow key={slug} href={`/admin/platform/collections?edit=${encodeURIComponent(slug)}`} title={String(r.title)} end={book?.active ? inr(book.sale_price_inr ?? book.price_inr) : undefined}
+            meta={<><span className={`am-pill ${r.status === "published" ? "good" : ""}`}>{shownLabel(r)}</span><span className={out.length ? "text-danger" : ""}>{out.length ? `${all - out.length} of ${all} add-ons on sale` : `${all} add-ons`}</span></>} />; })}</PhoneList>
+        <table className="am-desk w-full text-left text-sm">
           <thead className="border-b border-line bg-bg-2 text-xs uppercase tracking-wide text-ink-soft"><tr>
             <th className="p-3 font-medium">Bundle</th><th className="p-3 font-medium">TDLs</th><th className="p-3 font-medium">Price</th><th className="p-3 font-medium">Status</th></tr></thead>
           <tbody>{shown.map((r) => { const slug = String(r.slug), book = priced.get(slug);
             return <tr key={slug} className="border-b border-line last:border-0 hover:bg-bg-2">
-              <td className="full p-3"><Link href={`/admin/platform/collections?edit=${encodeURIComponent(slug)}`} className="font-medium text-brand hover:underline">{String(r.title)}</Link><span className="block text-xs text-ink-mute">{slug}</span></td>
-              <td data-label="TDLs" className="p-3">{(() => { const all = Array.isArray(r.book_slugs) ? (r.book_slugs as string[]).length : 0, out = notLive.get(slug) ?? [];
+              <td className="p-3"><Link href={`/admin/platform/collections?edit=${encodeURIComponent(slug)}`} className="font-medium text-brand hover:underline">{String(r.title)}</Link><span className="block text-xs text-ink-mute">{slug}</span></td>
+              <td className="p-3">{(() => { const all = Array.isArray(r.book_slugs) ? (r.book_slugs as string[]).length : 0, out = notLive.get(slug) ?? [];
                 return out.length ? <><span className="font-medium">{all - out.length} of {all} on sale</span>
                   <span className="block text-xs text-danger">Not in the bundle for buyers until on sale: {out.join(", ")}</span></> : all; })()}</td>
-              <td data-label="Price" className="p-3">{book?.active ? <>{inr(book.sale_price_inr ?? book.price_inr)}{book.sale_price_inr ? <span className="ml-2 text-xs text-ink-mute line-through">{inr(book.price_inr)}</span> : null}</> : <span className="text-ink-mute">Not for sale yet</span>}</td>
-              <td data-label="Status" className="p-3"><span className={`am-pill ${r.status === "published" ? "good" : ""}`}>{shownLabel(r)}</span></td></tr>; })}</tbody></table>
+              <td className="p-3">{book?.active ? <>{inr(book.sale_price_inr ?? book.price_inr)}{book.sale_price_inr ? <span className="ml-2 text-xs text-ink-mute line-through">{inr(book.price_inr)}</span> : null}</> : <span className="text-ink-mute">Not for sale yet</span>}</td>
+              <td className="p-3"><span className={`am-pill ${r.status === "published" ? "good" : ""}`}>{shownLabel(r)}</span></td></tr>; })}</tbody></table>
         {!shown.length && <p className="p-8 text-center text-sm text-ink-soft">{records.length ? "No bundles match this search." : "No bundles yet. Create one, or create the starter bundles below."}</p>}
       </div>
       {pages > 1 && <nav className="mt-4 flex items-center justify-between text-sm" aria-label="Pages">
@@ -100,9 +104,9 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
     {saved && <p className="mb-6 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">Saved. The store is updated.</p>}
     <details className="am-card mb-4 p-4"><summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><Plus size={16} aria-hidden />New {section === "authors" ? "developer" : section === "testimonials" ? "testimonial" : section === "media" ? "media item" : "module"}</summary><div className="pt-5"><Editor section={selected} record={selected === "modules" && type ? { type } : {}} {...options} /></div></details>
     {!records.length && <p className="text-sm text-ink-soft">No {section === "authors" ? "developers" : section} yet.</p>}
-    <div className="grid gap-2">{records.map(record => <details key={String(record.id ?? record.slug)} className="am-card p-4"><summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1"><span className="mr-auto break-words font-medium">{String(record.title)}</span>
-      {selected === "modules" && <span className="text-ink-soft">{MODULE_NAMES[String(record.type)] ?? String(record.type).replace(/-/g, " ")}</span>}<span className={`am-pill ${record.status === "published" ? "good" : ""}`}>{shownLabel(record)}</span></summary>
-      <div className="pt-5"><Editor section={selected} record={record} {...options} /></div></details>)}</div>
+    <div className="am-card am-folds">{records.map(record => <details key={String(record.id ?? record.slug)}><summary><span className="am-fold-name">{String(record.title)}</span>
+      {selected === "modules" && <span className="am-fold-note">{MODULE_NAMES[String(record.type)] ?? String(record.type).replace(/-/g, " ")}</span>}<span className={`am-pill ${record.status === "published" ? "good" : ""}`}>{shownLabel(record)}</span><ChevronDown size={18} aria-hidden /></summary>
+      <div className="am-fold-body"><Editor section={selected} record={record} {...options} /></div></details>)}</div>
   </section>;
 }
 

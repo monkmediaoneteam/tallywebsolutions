@@ -30,11 +30,13 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
       <div className="am-toolbar">
         <form className="am-order-filter" role="search">
           {filter.status && <input type="hidden" name="status" value={filter.status} />}
-          <label className="wide">Search<input name="q" type="search" defaultValue={filter.q} placeholder="Name, email, phone, order or payment id" className="field-input mt-1" /></label>
-          <label>From<input type="date" name="from" defaultValue={filter.from} className="field-input mt-1" /></label>
-          <label>To<input type="date" name="to" defaultValue={filter.to} className="field-input mt-1" /></label>
+          <label className="wide"><span className="sr-only">Search orders</span><input name="q" type="search" defaultValue={filter.q} placeholder="Name, email, phone or order id" className="field-input" /></label>
           <button className="btn btn-primary" type="submit">Search</button>
-          {filtered && <a className="btn" href="/admin/orders">Clear</a>}
+          <details className="am-dates" open={!!(filter.from || filter.to)}><summary>Dates</summary><div>
+            <label>From<input type="date" name="from" defaultValue={filter.from} className="field-input" /></label>
+            <label>To<input type="date" name="to" defaultValue={filter.to} className="field-input" /></label>
+            <button className="btn" type="submit">Apply</button></div></details>
+          {filtered && <a className="am-clear" href="/admin/orders">Clear filters</a>}
         </form>
         <nav className="am-chips" aria-label="Filter by status">
           {[["", "All"] as const, ...Object.entries(ORDER_FILTERS)].filter(([key]) => !key || counts[key] || filter.status === key).map(([key, label]) =>

@@ -3,6 +3,7 @@ import { ArrowLeft, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { isAdmin } from "@/lib/admin-auth";
 import { getAdminContent } from "@/lib/content";
 import AdminShell from "@/components/AdminShell";
+import { PhoneList, PhoneRow } from "@/components/admin/PhoneList";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { LAYOUTS, POSITIONS, mergeSections, sectionKeyOf, sizeLabel } from "@/lib/banner-sections";
 
@@ -25,7 +26,15 @@ export default async function SectionsPage({ searchParams }: { searchParams: Pro
     {saved && <p className="mb-4 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">Saved. The site is updated.</p>}
     {error && <p className="mb-4 rounded-2 border border-danger/30 bg-danger/10 px-4 py-3 text-[15px] text-danger" role="alert"><strong>Not saved.</strong> {error}</p>}
 
-    <div className="overflow-hidden rounded-xl border border-line bg-white"><div className="overflow-x-auto"><table className="am-cards w-full text-sm">
+    <div className="overflow-hidden rounded-xl border border-line bg-white"><PhoneList label="Banner sections">{sections.map((s) => {
+      const edit = `/admin/banners/sections/${encodeURIComponent(s.key)}`, n = count(s.key), q = encodeURIComponent(s.key);
+      return <PhoneRow key={s.key} href={edit} title={s.name} sub={POSITIONS[s.position].label} dim={!s.enabled}
+        meta={<><span className={`am-pill ${s.enabled ? "good" : ""}`}>{s.enabled ? "On" : "Off"}</span><span>{n} {n === 1 ? "banner" : "banners"} · {sizeLabel(s.width, s.height)}</span></>}
+        actions={[{ label: "Edit", icon: "edit", href: edit }, { label: "Add a banner", icon: "add", href: `/admin/banners/new?section=${q}` }, ...(n ? [{ label: "See its banners", icon: "list", href: `/admin/banners?section=${q}` }] : []),
+          ...(s.id ? [{ label: s.builtIn ? "Reset to default" : "Delete", icon: s.builtIn ? "reset" : "delete", danger: !s.builtIn,
+            post: { url: "/api/admin/platform/content", fields: { section: "modules", id: s.id, updated_at: s.updatedAt ?? "", return_to: "/admin/banners/sections", action: "delete" } },
+            confirm: s.builtIn ? `Reset "${s.name}" to its default settings?` : `Delete the section "${s.name}"?${n ? ` Its ${n} banner${n === 1 ? "" : "s"} stay saved but stop showing until moved to another section.` : ""}` }] : [])]} />;
+    })}</PhoneList><div className="am-desk overflow-x-auto"><table className="w-full text-sm">
       <thead className="bg-bg-2"><tr className="text-left text-ink-soft">
         <th scope="col" className="p-3 font-medium">Section</th><th scope="col" className="p-3 font-medium">Where</th><th scope="col" className="p-3 font-medium">Layout</th>
         <th scope="col" className="p-3 font-medium">Image size</th><th scope="col" className="p-3 text-right font-medium">Shows</th><th scope="col" className="p-3 text-right font-medium">Banners</th>
@@ -35,16 +44,16 @@ export default async function SectionsPage({ searchParams }: { searchParams: Pro
         const edit = `/admin/banners/sections/${encodeURIComponent(s.key)}`;
         const n = count(s.key);
         return <tr key={s.key} className="border-t border-line hover:bg-bg-2">
-          <td className="full p-3"><a href={edit} className="font-medium hover:underline">{s.name}</a>
+          <td className="p-3"><a href={edit} className="font-medium hover:underline">{s.name}</a>
             <p className="text-xs text-ink-soft">{s.key} · {s.builtIn ? (s.id ? "Built-in, customised" : "Built-in") : "Custom"}</p></td>
-          <td data-label="Where" className="p-3">{POSITIONS[s.position].label}</td>
-          <td data-label="Layout" className="p-3">{LAYOUTS[s.layout].split(":")[0]}{s.layout === "grid" ? `, ${s.columns} across` : ""}</td>
-          <td data-label="Image size" className="p-3 tabular-nums">{sizeLabel(s.width, s.height)}<p className="text-xs text-ink-soft">phone {sizeLabel(s.mobileWidth, s.mobileHeight)}</p></td>
-          <td data-label="Shows" className="p-3 text-right tabular-nums">{s.max}</td>
-          <td data-label="Banners" className="p-3 text-right tabular-nums"><a className="hover:underline" href={`/admin/banners?section=${encodeURIComponent(s.key)}`}>{n}</a></td>
-          <td data-label="Status" className="p-3"><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${s.enabled ? "bg-brand/10 text-brand" : "bg-bg-3 text-ink-soft"}`}>
+          <td className="p-3">{POSITIONS[s.position].label}</td>
+          <td className="p-3">{LAYOUTS[s.layout].split(":")[0]}{s.layout === "grid" ? `, ${s.columns} across` : ""}</td>
+          <td className="p-3 tabular-nums">{sizeLabel(s.width, s.height)}<p className="text-xs text-ink-soft">phone {sizeLabel(s.mobileWidth, s.mobileHeight)}</p></td>
+          <td className="p-3 text-right tabular-nums">{s.max}</td>
+          <td className="p-3 text-right tabular-nums"><a className="hover:underline" href={`/admin/banners?section=${encodeURIComponent(s.key)}`}>{n}</a></td>
+          <td className="p-3"><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${s.enabled ? "bg-brand/10 text-brand" : "bg-bg-3 text-ink-soft"}`}>
             <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />{s.enabled ? "On" : "Off"}</span></td>
-          <td data-label="Actions" className="p-3"><div className="am-row-actions flex justify-end gap-1">
+          <td className="p-3"><div className="flex justify-end gap-1">
             <a href={`/admin/banners/new?section=${encodeURIComponent(s.key)}`} className={icon} title="Add a banner to this section" aria-label={`Add a banner to ${s.name}`}><Plus size={16} aria-hidden="true" /></a>
             <a href={edit} className={icon} title="Edit" aria-label={`Edit ${s.name}`}><Pencil size={16} aria-hidden="true" /></a>
             {s.id ? <form action="/api/admin/platform/content" method="post">
