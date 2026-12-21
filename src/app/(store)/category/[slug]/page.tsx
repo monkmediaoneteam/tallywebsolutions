@@ -26,7 +26,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
   const children = categories.filter((c) => c.parent_slug === slug);
-  const listing = { ...parseListing(query), category: "" };
+  const listing = { ...parseListing(query), category: "", list: "" as const };
   return <><SeoHead path={categoryPath(slug)} /><Listing base={`/category/${slug}`} title={category.name} intro={`TallyPrime add-ons for ${category.name.toLowerCase()}.`} books={books} params={listing}
     banner={{ colour: category.colour, image: contentUrl(category.image_url) }} categories={categories} family={[slug, ...children.map((c) => c.slug)]}
     popularity={popularity} enabled={flag("COMMERCE_ENABLED")}

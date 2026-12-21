@@ -2,6 +2,7 @@ import type { PublicBook } from "@/components/book-data";
 import type { ContentModule } from "./content";
 import type { Category } from "./store-data";
 import { contentUrl, publicModules } from "@/components/content-data";
+import { newestFirst } from "./listing";
 import { mergeSections, sectionKeyOf, type BannerSection, type Position } from "./banner-sections";
 
 export type HomeInput = { books: PublicBook[]; categories: Category[]; modules: ContentModule[]; bestsellers: string[];
@@ -41,15 +42,14 @@ export function buildHome({ books, categories, modules, bestsellers, authors, no
       books: size === "large" && category ? books.filter((b) => b.category_slug === category && b.saleable).slice(0, 2) : [] };
   });
   const bySlug = new Map(books.map((b) => [b.slug, b]));
-  const released = books.filter((b) => !b.comingSoon);
   const rails: { key: RailKey; title: string; tagline: string; href: string; books: PublicBook[] }[] = [
-    { key: "bestsellers" as const, title: "Bestsellers", tagline: "Most bought this season", href: "/search?sort=popular",
+    { key: "bestsellers" as const, title: "Bestsellers", tagline: "Most bought this season", href: "/search?list=bestsellers",
       books: bestsellers.flatMap((slug) => bySlug.get(slug) ?? []).slice(0, 12) },
-    { key: "new" as const, title: "New arrivals", tagline: "Fresh additions", href: "/search?sort=new",
-      books: [...released].sort((a, b) => String(b.release_date ?? "").localeCompare(String(a.release_date ?? "")) || (b.year ?? 0) - (a.year ?? 0)).slice(0, 12) },
+    { key: "new" as const, title: "New arrivals", tagline: "Fresh additions", href: "/search?list=new",
+      books: newestFirst(books).slice(0, 12) },
     { key: "offers" as const, title: "On offer", tagline: "Lower prices, for a while", href: "/search?offer=1",
       books: books.filter((b) => b.onSale && b.saleable).sort((a, b) => b.saving - a.saving).slice(0, 12) },
-    { key: "soon" as const, title: "Coming soon", tagline: "Wishlist now, get it first", href: "/search?sort=soon",
+    { key: "soon" as const, title: "Coming soon", tagline: "Wishlist now, get it first", href: "/search?list=soon",
       books: books.filter((b) => b.comingSoon).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))).slice(0, 12) },
   ].filter((rail) => rail.books.length > 0);
   const inCategory = (slug: string) => books.filter((b) => b.category_slug === slug);

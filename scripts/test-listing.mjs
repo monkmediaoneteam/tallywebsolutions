@@ -8,7 +8,7 @@ const books = [b('alpha', { price: 15000 }), b('beta', { category_slug: 'crime',
   b('delta', { authorship: 'Ravi', author_slug: 'ravi', category_slug: 'science', isbn: '9781234567897' })];
 
 const p = L.parseListing({ q: '  ALPHA ', offer: '1', price: '200-499', sort: 'price-asc', page: '3', category: 'x y' });
-assert.deepEqual(p, { q: 'alpha', category: '', author: '', language: '', format: '', price: '200-499', offer: true, sort: 'price-asc', page: 3 });
+assert.deepEqual(p, { q: 'alpha', category: '', author: '', language: '', format: '', price: '200-499', offer: true, list: '', sort: 'price-asc', page: 3 });
 assert.equal(L.parseListing({ q: 'x'.repeat(500) }).q.length, 120);
 assert.equal(L.parseListing({ sort: 'drop', price: '5-6', page: '-1' }).sort, '');
 
@@ -19,9 +19,9 @@ assert.deepEqual(L.filterBooks(books, { ...all, offer: true }).map(x => x.slug),
 assert.deepEqual(L.filterBooks(books, { ...all, price: '0-199' }).map(x => x.slug), ['alpha']);
 assert.deepEqual(L.filterBooks(books, { ...all, price: '1000+' }).map(x => x.slug), ['gamma']);
 assert.deepEqual(L.filterBooks(books, { ...all, sort: 'price-desc' }).map(x => x.slug), ['gamma', 'delta', 'beta', 'alpha']);
-assert.deepEqual(L.filterBooks(books, { ...all, sort: 'new' })[0].slug, 'gamma');
+assert.deepEqual(L.filterBooks(books, { ...all, sort: 'newest' })[0].slug, 'gamma');
 assert.deepEqual(L.filterBooks(books, all, { categoryFamily: ['fiction', 'crime'] }).map(x => x.slug), ['alpha', 'beta', 'gamma']);
-assert.deepEqual(L.filterBooks(books, { ...all, sort: 'popular' }, { popularity: ['delta', 'beta'] }).map(x => x.slug).slice(0, 2), ['delta', 'beta']);
+assert.deepEqual(L.filterBooks(books, { ...all, sort: 'popularity' }, { popularity: ['delta', 'beta'] }).map(x => x.slug).slice(0, 2), ['delta', 'beta']);
 
 const f = L.facets(books, { ...all, language: 'Hindi' }, [{ slug: 'fiction', name: 'Fiction' }, { slug: 'crime', name: 'Crime' }, { slug: 'science', name: 'Science' }]);
 assert.equal(f.find(x => x.key === 'language'), undefined, 'software has no language filter in the sidebar');
@@ -35,4 +35,15 @@ const pages = L.paginate(Array.from({ length: 50 }, (_, i) => i), 9, 24);
 assert.deepEqual([pages.page, pages.pages, pages.total, pages.items.length], [3, 3, 50, 2], 'page clamps to the last page');
 assert.equal(L.listingHref('/search', { ...all, q: 'a b', page: 4 }, { language: 'Hindi' }), '/search?q=a+b&language=Hindi');
 assert.equal(L.listingHref('/search', { ...all, page: 1 }, { page: 2 }), '/search?page=2');
+const withSoon = [...books, b('soon-one', { saleable: false, comingSoon: true })];
+const shown = (q, popularity) => { const x = L.parseListing(q); return L.filterBooks(L.listBooks(withSoon, x.list, popularity), x, { popularity }).map(y => y.slug); };
+for (const q of [{ list: 'soon' }, { sort: 'soon' }]) assert.deepEqual(shown(q), ['soon-one'], 'Coming soon lists only coming-soon products');
+for (const q of [{ list: 'bestsellers' }, { sort: 'popular' }]) assert.deepEqual(shown(q, ['delta', 'gone', 'beta']), ['delta', 'beta'], 'Bestsellers lists only products that sold, most bought first');
+assert.deepEqual(shown({ sort: 'new' })[0], 'gamma', 'New arrivals starts with the newest');
+assert.ok(!shown({ list: 'new' }).includes('soon-one'), 'New arrivals leaves out coming-soon products');
+assert.equal(L.listBooks(Array.from({ length: 60 }, (_, i) => b(`n${i}`)), 'new').length, 24, 'New arrivals is the newest 24, not the whole shop');
+assert.equal(shown({}).length, withSoon.length, 'the plain page still lists everything');
+assert.equal(L.parseListing({ list: 'toString' }).list, '');
+assert.equal(L.listingHref('/search', L.parseListing({ sort: 'soon' }), { sort: 'title' }), '/search?list=soon&sort=title', 're-sorting stays inside the list');
+assert.deepEqual(L.filterBooks([...books, { ...b('early'), comingSoon: true, offers: [{ label: 'CODE' }] }], { ...all, offer: true }).map(x => x.slug), ['beta'], 'Offers leaves out products nobody can buy yet');
 console.log('Listing checks passed: parsing caps, literal search, price bands, offers, sorts, family, facets, pagination, hrefs.');

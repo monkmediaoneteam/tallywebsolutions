@@ -64,7 +64,7 @@ assert.deepEqual(defaultLayout().sections.map(s => s.id), ['top', 'quick-links',
 const dflt = resolveLayout(null);
 assert.ok(dflt.every(s => s.enabled));
 assert.equal(dflt.find(s => s.type === 'faq').blocks.length, 5, 'the five questions the page shows today');
-assert.deepEqual(dflt.find(s => s.type === 'quick-links').blocks.map(b => b.settings.label), ['Bestsellers', 'New arrivals', 'Offers', 'Under ₹199', 'TDL files', 'All add-ons']);
+assert.deepEqual(dflt.find(s => s.type === 'quick-links').blocks.map(b => b.settings.label), ['Bestsellers', 'New arrivals', 'Offers', 'Under ₹499', 'TDL files', 'All add-ons']);
 assert.equal(dflt.find(s => s.type === 'categories').settings.heading, 'Browse by category');
 assert.equal(dflt.find(s => s.type === 'rails').settings.limit, 10);
 // a default section draws no wrapper styling at all: it looks exactly like before
