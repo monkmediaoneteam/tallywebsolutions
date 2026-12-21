@@ -20,6 +20,8 @@ export async function seedAnalyticsDemo(db) {
       const paid = status === 'fulfilled' || status === 'refunded';
       await db.query(`insert into orders(id,email,name,items,subtotal,total,status,created_at,paid_at,refunded_at) values($1,$2,$3,$4::jsonb,$5,$5,$6,${when},${paid ? when : 'null'},${status === 'refunded' ? when : 'null'})`,
         [id, email, `Customer ${email.slice(8, 10)}`, JSON.stringify(items), total, status]);
+      // A made-up Razorpay reference, so the order page shows its payment buttons.
+      if (paid) await db.query(`update orders set razorpay_order_id = $2, razorpay_payment_id = $3 where id = $1`, [id, `order_preview${n}`, `pay_preview${n}`]);
       if (status === 'fulfilled' && rand() > 0.4) await db.query(`insert into downloads(order_id,book_slug,count,last_at) values($1,$2,$3,${when})`, [id, items[0].slug, 1 + Math.floor(rand() * 3)]);
       if (status === 'fulfilled' && rand() > 0.85) await db.query(`insert into offer_redemptions(offer_id,order_id,email,discount) values('demo-offer',$1,$2,$3)`, [id, email, Math.round(total / 5)]);
       if (rand() > 0.8) await db.query(`insert into wishlist(reader_id,book_slug,created_at) values($1,$2,${when}) on conflict do nothing`, [`reader-${n}`, books[Math.floor(rand() * books.length)].slug]);

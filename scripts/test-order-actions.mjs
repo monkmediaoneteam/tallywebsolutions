@@ -87,11 +87,64 @@ try {
   const problems = await deliveryProblems(sql, 50);
   assert.deepEqual(Object.fromEntries(problems.rows.map((r) => [r.id, r.why])), { stuck: 'not-delivered', gap2: 'file', gap: 'waiting' });
 
+  // Refund: the full amount once, only when Razorpay confirms the payment. Razorpay is a fake here; no money can move.
+  Object.assign(process.env, { RAZORPAY_KEY_ID: 'rzp_test_offline', RAZORPAY_KEY_SECRET: 'offline' });
+  const realFetch = globalThis.fetch, pays = {}, refunds = []; let mode = 'ok';
+  globalThis.fetch = async (url, options = {}) => {
+    const id = /payments\/(pay_\w+)/.exec(String(url))?.[1];
+    assert.ok(String(url).startsWith('https://api.razorpay.com/v1/payments/') && id, String(url));
+    if (options.method !== 'POST') return Response.json(pays[id]);
+    const body = JSON.parse(options.body); refunds.push([id, body.amount]);
+    if (mode === 'refuse') return Response.json({ error: { description: 'Your account does not have enough balance to carry out the refund operation.' } }, { status: 400 });
+    if (mode === 'timeout') throw new Error('timeout');
+    pays[id].amount_refunded = body.amount;
+    if (mode === 'timeout-after') throw new Error('timeout');
+    return Response.json({ id: 'rfnd_1', payment_id: id, amount: body.amount, status: 'processed' });
+  };
+  const paidOrder = async (n) => {
+    await add(`refund-${n}`, 'fulfilled');
+    await sql`update orders set razorpay_order_id = ${`order_${n}`}, razorpay_payment_id = ${`pay_${n}`} where id = ${`refund-${n}`}`;
+    await sql`insert into downloads(order_id, book_slug) values(${`refund-${n}`}, 'a')`;
+    pays[`pay_${n}`] = { id: `pay_${n}`, order_id: `order_${n}`, amount: 100, currency: 'INR', status: 'captured', captured: true, amount_refunded: 0 };
+    return `refund-${n}`;
+  };
+  const state = async (id) => [(await getOrder(id)).status, !!(await sql`select revoked_at from downloads where order_id = ${id}`)[0].revoked_at];
+  const refund = (id, amount = '100') => runOrderAction(id, 'refund', { amount, reason: 'Bought twice' });
+  const quiet = console.error; console.error = () => {};
+  const one = await paidOrder('one');
+  await assert.rejects(() => refund(one, '99'), /not the amount you confirmed/);
+  await assert.rejects(() => refund(one, ''), /not the amount you confirmed/);
+  assert.equal(refunds.length, 0, 'a wrong amount never reaches Razorpay');
+  assert.match(await refund(one), /refunded through Razorpay/);
+  assert.deepEqual([refunds, await state(one)], [[['pay_one', 100]], ['refunded', true]]);
+  assert.equal((await sql`select payload from events where type = 'admin.order.refunded'`)[0].payload.reason, 'Bought twice');
+  await assert.rejects(() => refund(one), /already refunded/);
+  assert.equal(refunds.length, 1, 'a second press sends no money');
+  // Refused: Razorpay's reason is shown and the customer keeps their files.
+  const two = await paidOrder('two'); mode = 'refuse';
+  await assert.rejects(() => refund(two), /Nothing was refunded.*enough balance/);
+  assert.deepEqual(await state(two), ['fulfilled', false]);
+  // No answer: only the payment itself decides whether it was refunded.
+  mode = 'timeout';
+  await assert.rejects(() => refund(two), /may still have gone through/);
+  assert.deepEqual(await state(two), ['fulfilled', false]);
+  mode = 'timeout-after';
+  await refund(two);
+  assert.deepEqual(await state(two), ['refunded', true]);
+  // Already refunded inside Razorpay: the order catches up and nothing more is sent.
+  const three = await paidOrder('three'); pays.pay_three.amount_refunded = 100; const before = refunds.length;
+  assert.match(await refund(three), /no more money was sent/);
+  assert.deepEqual([refunds.length, await state(three)], [before, ['refunded', true]]);
+  await add('never-paid', 'created');
+  await assert.rejects(() => refund('never-paid'), /Only an order paid/);
+  await assert.rejects(() => refund('paid'), /Only an order paid/, 'no Razorpay reference, no refund');
+  console.error = quiet; globalThis.fetch = realFetch;
+
   // Sign-in: correct passwords never use up the attempts; five wrong ones lock.
   Object.assign(process.env, { ADMIN_EMAIL: 'boss@example.com', ADMIN_PASSWORD: 'right-password' });
   const auth = load('src/lib/admin-auth.ts', { './db': { sql }, react: { cache: (f) => f }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ set() {}, get() {}, delete() {} }) } });
   for (let i = 0; i < 8; i++) assert.equal(await auth.signIn('boss@example.com', 'right-password'), 'ok', `sign-in ${i + 1}`);
   for (let i = 0; i < 5; i++) assert.equal(await auth.signIn('boss@example.com', 'wrong'), 'wrong');
   assert.equal(await auth.signIn('boss@example.com', 'right-password'), 'locked');
-  console.log('Order action checks passed: resend, address correction, payment check, download reset, missing files, delivery problems, sign-in limit.');
+  console.log('Order action checks passed: resend, address correction, payment check, download reset, missing files, delivery problems, refunds, sign-in limit.');
 } finally { await db.close(); }

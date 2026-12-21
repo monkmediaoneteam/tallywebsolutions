@@ -1,5 +1,6 @@
 // Plain words for the event types written to the history, so no admin screen shows a raw code.
 const LABELS: Record<string, string> = {
+  "admin.order.refunded": "Refunded by admin",
   "payment.captured": "Payment received", "order.paid": "Payment received", "payment.refunded": "Payment refunded", "payment.attempt_failed": "Payment attempt declined",
   "download.failed": "Download failed", "book.released": "Product put on sale",
   "admin.book.created": "Product added", "admin.book.updated": "Product details changed", "admin.book.deleted": "Product deleted", "admin.book.status": "Product status changed",

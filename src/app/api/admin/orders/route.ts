@@ -16,10 +16,12 @@ export async function POST(req: Request) {
     const form = await readLimitedForm(req, 4000);
     const id = String(form.get("id") ?? "");
     page = form.get("from") === "delivery" ? "/admin/platform/delivery" : `/admin/orders/${encodeURIComponent(id)}`;
-    return back("notice", await runOrderAction(id, String(form.get("action") ?? ""), { to: String(form.get("to") ?? "") }));
+    return back("notice", await runOrderAction(id, String(form.get("action") ?? ""), {
+      to: String(form.get("to") ?? ""), amount: String(form.get("amount") ?? ""), reason: String(form.get("reason") ?? ""),
+    }));
   } catch (error) {
     if (error instanceof OrderActionError) return back("error", error.message);
     console.error("[admin orders] failed", error);
-    return back("error", "That did not work. Nothing was changed. Try again.");
+    return back("error", "That did not finish. Press Check payment with Razorpay to see where the order stands before trying again.");
   }
 }

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { LogOut, Store } from "lucide-react";
 import { STORE } from "@/lib/store";
 import type { AdminSection } from "@/lib/admin-screens";
-import AdminSidebar, { AdminMenuButton, AdminSearch } from "./AdminNav";
+import AdminSidebar, { AdminMenu, AdminSearch } from "./AdminNav";
 
 export type { AdminSection };
 
@@ -26,7 +26,7 @@ export default function AdminShell({
   return (
     <div className="admin-metis">
       <header className="am-header">
-        <AdminMenuButton />
+        <AdminMenu active={active} />
         <Link href="/admin" className="am-brand" aria-label={`${STORE.name} admin`}>
           <img src="/assets/tallysync-logo.png" alt={STORE.name} style={{ height: 32, width: "auto", objectFit: "contain" }} />
         </Link>

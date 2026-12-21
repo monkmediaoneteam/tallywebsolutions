@@ -2,11 +2,14 @@ import crypto from "node:crypto";
 import { sql, getOrder, logEvent, type Order, type OrderItem } from "./db";
 import { confirmationPayload, sendEmail } from "./email";
 import { env } from "./env";
+import { revokeOrder } from "./fulfil";
+import { rupees } from "./money";
+import { RefundRejected, refundPayment, verifyPaymentForOrder, type Payment } from "./razorpay";
 import { RecoveryError, recoverDelivery } from "./recovery";
 
 /** What the admin can do to one order. Every message in an OrderActionError is written for the admin. */
 export class OrderActionError extends Error {}
-export const ORDER_ACTIONS = ["check", "email", "reset-downloads", "restore-files"] as const;
+export const ORDER_ACTIONS = ["check", "email", "reset-downloads", "restore-files", "refund"] as const;
 export type OrderAction = (typeof ORDER_ACTIONS)[number];
 
 const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
@@ -85,7 +88,42 @@ async function restoreFiles(order: Order): Promise<string> {
   return "Files added. The customer can download them from their order page.";
 }
 
-export async function runOrderAction(id: string, action: string, input: { to?: string } = {}): Promise<string> {
+/** A paid order with a real Razorpay payment can be refunded; preview and unpaid orders cannot. */
+export const canRefund = (order: Order & { is_dev?: boolean }) => (order.status === "paid" || order.status === "fulfilled") && !order.is_dev
+  && !!(order.razorpay_link_id || order.razorpay_order_id) && !order.razorpay_order_id?.startsWith("nopay_");
+
+// Gives the whole payment back through Razorpay, then stops the downloads. `seen` is the amount the admin confirmed.
+async function refundOrder(order: Order, seen: string, reason: string): Promise<string> {
+  if (order.status === "refunded") throw new OrderActionError("This order is already refunded.");
+  if (!canRefund(order)) throw new OrderActionError("Only an order paid through Razorpay can be refunded.");
+  const ask = () => verifyPaymentForOrder(order, order.razorpay_payment_id || null);
+  let payment: Payment;
+  try { payment = await ask(); }
+  catch (error) {
+    console.error("[order refund] lookup", order.id, error);
+    throw new OrderActionError("Razorpay could not confirm this payment, so nothing was refunded. Try again in a few minutes.");
+  }
+  if (payment.amount_refunded > 0) {
+    await revokeOrder(order.id, payment.id);
+    return payment.amount_refunded < payment.amount ? `Razorpay already shows ${rupees(payment.amount_refunded)} refunded on this payment. The order is now marked Refunded; no more money was sent.`
+      : "Razorpay already shows this payment as refunded. The order is now marked Refunded; no more money was sent.";
+  }
+  if (seen !== String(payment.amount)) throw new OrderActionError(`The payment is ${rupees(payment.amount)}, not the amount you confirmed. Nothing was refunded. Reload the page and try again.`);
+  let refundId: string | null = null;
+  try { refundId = (await refundPayment(payment, order.id)).id; }
+  catch (error) {
+    if (error instanceof RefundRejected) throw new OrderActionError(`Nothing was refunded. Razorpay said: ${error.message}`);
+    // No clear answer (a timeout, say): the payment itself tells whether the money went back.
+    console.error("[order refund]", order.id, error);
+    const after = await ask().catch(() => null);
+    if (!after?.amount_refunded) throw new OrderActionError("Razorpay did not answer clearly. The refund may still have gone through: press Check payment with Razorpay before trying again.");
+  }
+  await revokeOrder(order.id, payment.id);
+  await logEvent(order.id, "admin.order.refunded", { refund_id: refundId, payment_id: payment.id, amount: payment.amount, reason: reason.trim().slice(0, 300) || null });
+  return `${rupees(payment.amount)} refunded through Razorpay. Downloads for this order have stopped.`;
+}
+
+export async function runOrderAction(id: string, action: string, input: { to?: string; amount?: string; reason?: string } = {}): Promise<string> {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) throw new OrderActionError("That order was not found.");
   const order = await getOrder(id);
   if (!order) throw new OrderActionError("That order was not found.");
@@ -93,6 +131,7 @@ export async function runOrderAction(id: string, action: string, input: { to?: s
     case "check": return checkPayment(order);
     case "email": return resendEmail(order, input.to ?? "");
     case "reset-downloads": return resetDownloads(order);
+    case "refund": return refundOrder(order, input.amount ?? "", input.reason ?? "");
     case "restore-files": return restoreFiles(order);
     default: throw new OrderActionError("Unknown action.");
   }

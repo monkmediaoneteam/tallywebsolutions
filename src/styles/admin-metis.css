@@ -163,15 +163,29 @@
 .admin-metis .am-spin { margin-left: auto; animation: am-spin .8s linear infinite; }
 @keyframes am-spin { to { rotate: 360deg; } }
 
-/* ---------- desktop: the sidebar (a closed popover) is always there ---------- */
-.admin-metis .am-menu-btn, .admin-metis .am-sidebar-top, .admin-metis .am-sidebar-search { display: none; }
-.admin-metis .am-sidebar { margin: 0; height: auto; max-height: none; color: inherit; border-width: 0 1px 0 0; }
-@media (min-width: 901px) { .admin-metis .am-sidebar { display: block; } }
+/* ---------- drawer and dialog (Base UI), drawn above the page ---------- */
+.admin-metis .am-menu-btn { display: none; }
+.admin-metis.am-layer { min-height: 0; background: none; }
+.admin-metis .am-backdrop { position: fixed; inset: 0; z-index: 90; min-height: 100dvh; background: rgb(24 24 27 / .5); opacity: calc(1 - var(--drawer-swipe-progress, 0)); transition: opacity .25s ease-out; }
+.admin-metis .am-backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+.admin-metis .am-drawer-view { position: fixed; inset: 0; z-index: 91; display: flex; justify-content: flex-start; }
+.admin-metis .am-drawer { display: flex; flex-direction: column; width: min(320px, 86vw); height: 100%; background: #fff; box-shadow: 0 0 40px rgb(0 0 0 / .2); outline: 0; transform: translateX(var(--drawer-swipe-movement-x, 0px)); transition: transform .28s cubic-bezier(.32, .72, 0, 1); touch-action: pan-y; }
+.admin-metis .am-drawer:is([data-starting-style], [data-ending-style]) { transform: translateX(-105%); }
+.admin-metis :is(.am-drawer, .am-backdrop)[data-swiping] { transition-duration: 0s; }
+.admin-metis .am-drawer-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 24px; }
+.admin-metis .am-drawer-body { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.admin-metis .am-drawer .am-search { margin-bottom: 10px; }
+.admin-metis .am-drawer .am-search input { height: 44px; padding-right: 12px !important; }
+.admin-metis .am-drawer .am-kbd { display: none; }
+.admin-metis .am-drawer .am-nav a { min-height: 46px; }
+.admin-metis .am-dialog { position: fixed; z-index: 91; top: 50%; left: 50%; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; transform: translate(-50%, -50%); border-radius: 12px; background: #fff; padding: 20px; box-shadow: 0 20px 60px rgb(0 0 0 / .25); outline: 0; transition: opacity .15s ease-out; }
+.admin-metis .am-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 
-/* ---------- phones and tablets: a slide-in menu instead of the sidebar ---------- */
+/* ---------- phones and tablets: the drawer instead of the sidebar ---------- */
 @media (max-width: 900px) {
   .admin-metis .am-header { gap: 10px; padding: 0 12px; }
   .admin-metis .am-menu-btn { display: inline-grid; }
+  .admin-metis .am-sidebar { display: none; }
   .admin-metis .am-brand { width: auto; }
   .admin-metis .am-header > .am-search, .admin-metis .am-user > span, .admin-metis .am-kbd { display: none; }
   .admin-metis .am-user { width: 40px; height: 40px; justify-content: center; padding: 0; border: 1px solid var(--line); color: var(--ink-soft); }
@@ -179,14 +193,6 @@
   .admin-metis .am-main { margin-left: 0; padding: calc(var(--header-height) + 18px) 16px 40px; }
   .admin-metis .am-grid { grid-template-columns: minmax(0, 1fr); }
 
-  .admin-metis .am-sidebar { top: 0; bottom: 0; right: auto; height: 100dvh; width: min(320px, 88vw); padding: 10px 12px 28px; overscroll-behavior: contain; box-shadow: 0 0 40px rgb(0 0 0 / .18); translate: -100% 0; transition: translate .2s ease-out, display .2s allow-discrete, overlay .2s allow-discrete; }
-  .admin-metis .am-sidebar:popover-open { translate: 0 0; }
-  @starting-style { .admin-metis .am-sidebar:popover-open { translate: -100% 0; } }
-  .admin-metis .am-sidebar::backdrop { background: rgb(24 24 27 / .45); }
-  .admin-metis .am-sidebar-top { display: flex; align-items: center; justify-content: space-between; padding: 0 0 10px 12px; }
-  .admin-metis .am-sidebar-search { display: block; margin-bottom: 10px; }
-  .admin-metis .am-sidebar-search .am-search input { height: 44px; padding-right: 12px !important; }
-  .admin-metis .am-nav a { min-height: 44px; }
 
   /* Fingers need bigger targets, and iPhones zoom the page into any field with text under 16px. */
   .admin-metis .btn, .admin-metis .field-input, .admin-metis input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), .admin-metis select { min-height: 42px; }
@@ -194,7 +200,7 @@
   .admin-metis .am-chips a { min-height: 38px; }
   .admin-metis summary { min-height: 32px; }
 }
-@media (prefers-reduced-motion: reduce) { .admin-metis .am-sidebar { transition: none; } .admin-metis .am-spin { animation-duration: 2s; } }
+@media (prefers-reduced-motion: reduce) { .admin-metis :is(.am-drawer, .am-backdrop, .am-dialog) { transition-duration: .01s; } .admin-metis .am-spin { animation-duration: 2s; } }
 
 /* ---------- phones: each table row becomes a card, so nothing sits off screen ---------- */
 @media (max-width: 700px) {

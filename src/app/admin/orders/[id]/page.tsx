@@ -6,11 +6,12 @@ import { getOrder, sql } from "@/lib/db";
 import { rupees } from "@/lib/money";
 import { formatGstRate, gstTaxRows } from "@/lib/gst";
 import { eventLabel } from "@/lib/event-labels";
-import { missingFiles } from "@/lib/order-actions";
+import { canRefund, missingFiles } from "@/lib/order-actions";
 import { invoiceNo } from "@/lib/email";
 import AdminShell from "@/components/AdminShell";
 import Notice from "@/components/admin/Notice";
 import OrderActionButton from "@/components/admin/OrderActionButton";
+import RefundButton from "@/components/admin/RefundButton";
 import CopyText from "@/components/admin/CopyText";
 import { orderState } from "@/lib/payment-sync";
 
@@ -49,8 +50,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
             <p>{st.hint}{declined > 1 ? ` ${declined} attempts were declined.` : ""}{order.paid_at ? ` Paid ${when(order.paid_at)}.` : ""}</p>
             <div className="flex flex-wrap items-center gap-2">
               {order.status !== "refunded" && <OrderActionButton id={order.id} action="check" primary={!paid}>Check payment with Razorpay</OrderActionButton>}
+              {canRefund(order) && <RefundButton id={order.id} amount={order.total} customer={order.name || order.email} />}
             </div>
-            {paid && <p className="text-xs text-ink-soft">To refund, open the payment in Razorpay and refund it there, then press Check payment. The order changes to Refunded and downloads stop.</p>}
           </div></section>
 
         <section className="am-card"><div className="am-card-head"><h2 className="am-card-title">Items</h2><span className="text-ink-soft">{paid ? `Invoice ${invoiceNo(order)}` : ""}</span></div>

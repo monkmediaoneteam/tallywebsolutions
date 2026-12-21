@@ -41,7 +41,8 @@ export async function retryOrderEmail(orderId: string): Promise<boolean> {
     throw error;
   }
 }
-async function revokeOrder(orderId: string, paymentId: string): Promise<boolean> {
+/** Marks an order refunded and stops its downloads and emails. */
+export async function revokeOrder(orderId: string, paymentId: string): Promise<boolean> {
   const rows = await sql`
     with refunded as (
       update orders set status = 'refunded', refunded_at = coalesce(refunded_at, now()),
