@@ -51,8 +51,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const checkoutIssues = checkoutProblems(), warnings = paymentWarnings(), deploy = deploymentInfo();
   const label = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 
-  return <AdminShell active="overview" title="Dashboard" subtitle={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}
-    actions={<Link className="btn btn-primary" href="/admin/products">Products</Link>}>
+  return <AdminShell active="overview" title="Dashboard" subtitle={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}>
     {demo === "failed" && <Notice tone="bad">The demo products could not be changed. Try again.</Notice>}
 
     {checkoutIssues.length > 0 && <section className="am-card mb-4 p-4" style={{ borderColor: "#fecaca", background: "#fef2f2" }} aria-labelledby="checkout-status">

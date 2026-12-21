@@ -54,10 +54,10 @@ export default async function StoragePage({ searchParams }: { searchParams: Prom
             <ConfirmSubmit className="btn btn-primary !bg-danger" message={`Permanently delete ${report.unused.length} unused file${report.unused.length === 1 ? "" : "s"} (${formatBytes(report.unusedBytes)})?`}><Trash2 size={16} aria-hidden="true" />Delete unused files</ConfirmSubmit>
           </form>}
         </div>
-        {report.unused.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
+        {report.unused.length > 0 && <div><table className="am-stack w-full text-sm">
           <thead className="bg-bg-2"><tr className="text-left text-ink-soft"><th scope="col" className="p-3 font-medium">File</th><th scope="col" className="p-3 font-medium">Type</th><th scope="col" className="p-3 text-right font-medium">Size</th><th scope="col" className="p-3 font-medium">Uploaded</th></tr></thead>
           <tbody>{report.unused.slice(0, 100).map((f) => <tr key={f.pathname} className="border-t border-line">
-            <td className="max-w-[360px] truncate p-3 font-mono text-xs" title={f.pathname}>{f.pathname}</td>
+            <td className="max-w-[360px] break-all p-3 text-xs" title={f.pathname}>{f.pathname}</td>
             <td className="p-3">{KIND_LABEL[kindOf(f.pathname)]}</td><td className="p-3 text-right tabular-nums">{formatBytes(f.size)}</td>
             <td className="p-3 text-ink-soft">{f.uploadedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td></tr>)}</tbody>
         </table>{report.unused.length > 100 && <p className="border-t border-line p-3 text-sm text-ink-soft">Showing the 100 largest of {report.unused.length}.</p>}</div>}

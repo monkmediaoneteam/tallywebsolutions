@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { PRODUCT_STATUSES, STATUS_CHOICES, type ProductStatus, type StatusChoice } from "@/lib/product-status";
+import RowMenu from "@/components/admin/RowMenu";
+import { PhoneList, shortDay } from "@/components/admin/PhoneList";
 import StatusBadge from "./StatusBadge";
 
 export type ProductRow = {
@@ -24,6 +26,9 @@ type Pending = { op: StatusChoice | "delete"; slugs: string[] };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+// Whole rupees without .00, for the narrow list.
+const short = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
 function AdminThumb({ cover, format }: { cover: string | null; format: string }) {
   const [broken, setBroken] = useState(false);
   if (!cover || broken) {
@@ -36,6 +41,7 @@ function AdminThumb({ cover, format }: { cover: string | null; format: string })
 // Every action posts to the products API, which checks it again and reports what it did.
 export default function ProductTable({ rows, query = "" }: { rows: ProductRow[]; query?: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [picking, setPicking] = useState(false); // phones: tapping a row selects it instead of opening it
   const [pending, setPending] = useState<Pending | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const all = useRef<HTMLInputElement>(null);
@@ -55,20 +61,42 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
   const titleOf = (slug: string) => rows.find((r) => r.slug === slug)?.title ?? slug;
   const confirmText = pending && (pending.slugs.length === 1 ? `“${titleOf(pending.slugs[0])}”` : `${pending.slugs.length} products`);
 
+  const stop = () => { setPicking(false); setSelected(new Set()); };
   return <>
-    <div className={`flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-4 py-2 ${count ? "bg-brand/5" : ""}`} aria-live="polite">
+    <div className="am-pick-bar">{picking
+      ? <><span aria-live="polite">{count ? `${count} selected` : "Tap products to select"}</span><button type="button" onClick={() => setSelected(allChecked ? new Set() : new Set(selectable))}>{allChecked ? "Select none" : "Select all"}</button><button type="button" onClick={stop}>Done</button></>
+      : <><span>{rows.length} on this page</span><button type="button" disabled={!selectable.length} onClick={() => setPicking(true)}>Select</button></>}</div>
+    <PhoneList label="Products">{rows.map((r) => {
+      const edit = `/admin/products/${encodeURIComponent(r.slug)}`, on = selected.has(r.slug);
+      const text = <>
+        <p className="am-row-meta"><StatusBadge status={r.status} />
+          <span className="font-medium text-ink">{r.salePrice ? <>{short(r.salePrice)} <s className="font-normal text-ink-soft">{short(r.price)}</s></> : r.price > 0 ? short(r.price) : <span className="font-normal text-ink-soft">No price</span>}</span>
+          {r.added && <span>{shortDay(r.added)}</span>}</p></>;
+      return <li key={r.slug} className={on ? "on" : undefined}>
+        {picking && <input id={`pick-${r.slug}`} type="checkbox" checked={on} disabled={!r.editable} onChange={() => toggle(r.slug)} aria-label={`Select ${r.title}`} />}
+        <AdminThumb cover={r.cover} format={r.format} />
+        <div className="am-row-text">{picking ? <label htmlFor={`pick-${r.slug}`} className="am-row-title">{r.title}</label> : <a href={edit} className="am-row-title">{r.title}</a>}{text}</div>
+        {!picking && <RowMenu name={r.title} actions={[{ label: "Edit", icon: "edit", href: edit }, { label: "View in store", icon: "open", href: `/products/${encodeURIComponent(r.slug)}`, newTab: true },
+          ...(r.editable ? [...STATUS_CHOICES.filter((c) => c.value !== r.status).map((c) => ({ label: `Set to ${PRODUCT_STATUSES[c.value]}`, icon: c.value === "hidden" ? "hide" : "show", run: () => setPending({ op: c.value, slugs: [r.slug] }) })),
+            { label: "Delete", icon: "delete", danger: true, run: () => setPending({ op: "delete", slugs: [r.slug] }) }] : [])]} />}
+      </li>;
+    })}</PhoneList>
+    {picking && count > 0 && <div className="am-bulk"><span>Set {count} to</span>
+      <div>{STATUS_CHOICES.map((c) => <button key={c.value} type="button" className="btn" onClick={() => setPending({ op: c.value, slugs: chosen })}>{PRODUCT_STATUSES[c.value]}</button>)}
+        <button type="button" className="btn btn-danger" aria-label="Delete the selected products" onClick={() => setPending({ op: "delete", slugs: chosen })}><Trash2 size={17} aria-hidden="true" /></button></div></div>}
+
+    <div className={`am-desk flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-4 py-2 ${count ? "bg-brand/5" : ""}`} aria-live="polite">
       {count ? <>
         <span className="mr-auto text-sm font-medium">{count} selected</span>
         <span className="text-sm text-ink-soft">Set to</span>
         {STATUS_CHOICES.map((c) => <button key={c.value} type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: c.value, slugs: chosen })}>{PRODUCT_STATUSES[c.value]}</button>)}
         <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm text-danger" onClick={() => setPending({ op: "delete", slugs: chosen })}><Trash2 size={15} aria-hidden="true" />Delete</button>
         <button type="button" className="px-2 text-sm text-ink-soft underline" onClick={() => setSelected(new Set())}>Clear</button>
-      </> : <><label className="flex items-center gap-2 text-sm min-[701px]:hidden"><input type="checkbox" checked={false} disabled={!selectable.length} onChange={() => setSelected(new Set(selectable))} className="h-5 w-5" />Select all on this page</label>
-        <span className="hidden text-sm text-ink-soft min-[701px]:inline">Select products to change their status or delete them together.</span></>}
+      </> : <span className="text-sm text-ink-soft">Select products to change their status or delete them together.</span>}
     </div>
 
-    <div className="overflow-x-auto">
-      <table className="am-cards am-products w-full min-w-[940px] text-sm">
+    <div className="am-desk overflow-x-auto">
+      <table className="am-products w-full min-w-[940px] text-sm">
         <thead className="bg-bg-2">
           <tr className="text-left text-ink-soft">
             <th scope="col" className="w-10 p-3">
@@ -90,11 +118,11 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
             const edit = `/admin/products/${encodeURIComponent(r.slug)}`;
             const isSelected = selected.has(r.slug);
             return <tr key={r.slug} className={`border-t border-line ${isSelected ? "bg-brand/5" : "hover:bg-bg-2"}`}>
-              <td className="full pick p-3">
+              <td className="p-3">
                 <input type="checkbox" checked={isSelected} disabled={!r.editable} onChange={() => toggle(r.slug)} className="h-4 w-4 accent-[color:var(--color-brand)]"
                   aria-label={r.editable ? `Select ${r.title}` : `${r.title} is a developer submission; open it to change its status`} />
               </td>
-              <td className="full name p-3">
+              <td className="p-3">
                 <div className="flex items-center gap-3">
                   <AdminThumb cover={r.cover} format={r.format} />
                   <div className="min-w-0">
@@ -103,16 +131,16 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
                   </div>
                 </div>
               </td>
-              <td data-label="Category" className="p-3">{r.category ?? <span className="text-ink-soft">—</span>}</td>
-              <td data-label="File type" className="off p-3">{r.format}</td>
-              <td data-label="Status" className="p-3"><StatusBadge status={r.status} /></td>
-              <td data-label="Added" className="whitespace-nowrap p-3">{r.added ? day(r.added) : <span className="text-ink-soft" title="Added before dates were recorded">—</span>}</td>
-              <td data-label="Orders" className="off p-3 text-right tabular-nums">{r.orders}</td>
-              <td data-label="Price" className="p-3 text-right tabular-nums">
+              <td className="p-3">{r.category ?? <span className="text-ink-soft">—</span>}</td>
+              <td className="p-3">{r.format}</td>
+              <td className="p-3"><StatusBadge status={r.status} /></td>
+              <td className="whitespace-nowrap p-3">{r.added ? day(r.added) : <span className="text-ink-soft" title="Added before dates were recorded">—</span>}</td>
+              <td className="p-3 text-right tabular-nums">{r.orders}</td>
+              <td className="p-3 text-right tabular-nums">
                 {r.salePrice ? <><span className="font-medium">{rupees(r.salePrice)}</span><br /><s className="text-xs text-ink-soft">{rupees(r.price)}</s></> : r.price > 0 ? rupees(r.price) : <span className="text-ink-soft">Not set</span>}
               </td>
-              <td className="full p-3">
-                <div className="am-row-actions flex justify-end gap-1">
+              <td className="p-3">
+                <div className="flex justify-end gap-1">
                   <a href={`/products/${encodeURIComponent(r.slug)}`} target="_blank" rel="noopener noreferrer" className="grid h-8 w-8 place-items-center rounded-1 text-ink-soft hover:bg-bg-3 hover:text-ink" title="View in store" aria-label={`View ${r.title} in store`}><ExternalLink size={16} aria-hidden="true" /></a>
                   <a href={edit} className="grid h-8 w-8 place-items-center rounded-1 text-ink-soft hover:bg-bg-3 hover:text-ink" title="Edit" aria-label={`Edit ${r.title}`}><Pencil size={16} aria-hidden="true" /></a>
                   <button type="button" disabled={!r.editable} onClick={() => setPending({ op: "delete", slugs: [r.slug] })} className="grid h-8 w-8 place-items-center rounded-1 text-danger hover:bg-danger/10 disabled:opacity-30"

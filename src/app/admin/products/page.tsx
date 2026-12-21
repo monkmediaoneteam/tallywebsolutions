@@ -89,7 +89,7 @@ export default async function AdminProducts({
           </form>
           <nav aria-label="Filter by status" className="am-chips">
             {([["", "All", all.length], ...Object.entries(PRODUCT_STATUSES).map(([key, label]) => [key, label, counts[key as ProductStatus]])] as [string, string, number][])
-              .filter(([key, , n]) => key !== "submission" || n > 0 || key === filter).map(([key, label, n]) =>
+              .filter(([key, , n]) => !key || n > 0 || key === filter).map(([key, label, n]) =>
                 <a key={key || "all"} href={href({ status: key, page: 1 })} aria-current={filter === key ? "page" : undefined}>{label} <span>{n}</span></a>)}
           </nav>
         </div>

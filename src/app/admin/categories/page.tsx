@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { isAdmin } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import AdminShell from "@/components/AdminShell";
@@ -37,10 +37,10 @@ export default async function Categories({ searchParams }: { searchParams: Promi
     {saved && <Notice>{saved === "deleted" ? "Category deleted." : "Saved. The store is updated."}</Notice>}
     {error && <Notice tone="bad"><strong>Not saved.</strong> {error}</Notice>}
     <details className="am-card mb-4 p-4" open={!rows.length}><summary className="flex cursor-pointer items-center gap-2 font-medium"><Plus size={16} aria-hidden="true" />New category</summary><div className="pt-4" key={rows.length}>{form()}</div></details>
-    <div className="grid gap-2">{rows.map((c) => <details key={c.slug} id={c.slug} className="am-card p-4">
-      <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1"><span className="inline-block h-4 w-4 shrink-0 rounded" style={{ background: c.colour ?? "#ddd" }} aria-hidden="true" />
-        <span className="font-medium">{c.name}</span>{c.parent_slug && <span className="text-ink-soft">in {rows.find((r) => r.slug === c.parent_slug)?.name ?? c.parent_slug}</span>}
-        <span className="ml-auto text-ink-soft">{c.books} {c.books === 1 ? "product" : "products"}</span><span className={`am-pill ${c.status === "published" ? "good" : ""}`}>{c.status === "published" ? "Shown" : "Hidden"}</span></summary>
-      <div className="pt-4">{form(c)}</div></details>)}</div>
+    {rows.length > 0 && <div className="am-card am-folds">{rows.map((c) => <details key={c.slug} id={c.slug}>
+      <summary><span className="inline-block h-4 w-4 shrink-0 rounded" style={{ background: c.colour ?? "#ddd" }} aria-hidden="true" />
+        <span className="am-fold-name">{c.name}</span>
+        <span className="am-fold-note">{c.parent_slug ? `in ${rows.find((r) => r.slug === c.parent_slug)?.name ?? c.parent_slug} · ` : ""}{c.books} {c.books === 1 ? "product" : "products"}</span><span className={`am-pill ${c.status === "published" ? "good" : ""}`}>{c.status === "published" ? "Shown" : "Hidden"}</span><ChevronDown size={18} aria-hidden="true" /></summary>
+      <div className="am-fold-body">{form(c)}</div></details>)}</div>}
   </AdminShell>;
 }

@@ -32,15 +32,15 @@ function Kpi({ label, value, now, before, spark, goodWhenUp = true, compare }: {
   const tone = change === undefined ? "neutral" : deltaTone(change, goodWhenUp);
   // A trend line only says something with at least two points of activity.
   const showSpark = spark.filter((v) => v > 0).length >= 2;
-  return <div className="min-w-0 rounded-xl border border-line bg-white px-5 py-4">
+  return <div className="min-w-0 rounded-xl border border-line bg-white px-4 py-3 sm:px-5 sm:py-4">
     <p className="text-[13px] text-ink-soft">{label}</p>
-    <div className="mt-1 flex items-end justify-between gap-3">
-      <p className="truncate text-[26px] font-semibold leading-tight tracking-tight tabular-nums">{value}</p>
+    <div className="mt-1 flex flex-wrap items-end justify-between gap-x-3">
+      <p className="truncate text-[22px] sm:text-[26px] font-semibold leading-tight tracking-tight tabular-nums">{value}</p>
       {compare && change !== undefined && <span className={`shrink-0 pb-1 text-xs font-medium ${TONE[tone]}`}>
         {change === null ? (now ? "New" : "—") : change === 0 ? "No change" : `${change > 0 ? "▲" : "▼"} ${Math.abs(change)}%`}
         <span className="sr-only"> compared with the previous period</span></span>}
     </div>
-    <div className="mt-2 h-8">{showSpark ? <Sparkline values={spark} /> : null}</div>
+    <div className={`mt-2 h-8 ${showSpark ? "" : "max-sm:hidden"}`}>{showSpark ? <Sparkline values={spark} /> : null}</div>
   </div>;
 }
 
@@ -95,7 +95,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     actions={<a className="btn btn-ghost" href={`/api/admin/export?${new URLSearchParams({ from: range.from, to: range.to })}`}>Export CSV</a>}>
 
     <div className="mb-5 flex flex-wrap items-center gap-2">
-      <nav className="flex flex-wrap gap-1 rounded-lg border border-line bg-white p-1" aria-label="Date range">
+      <nav className="grid w-full grid-cols-3 gap-1 rounded-lg border border-line bg-white p-1 text-center sm:flex sm:w-auto" aria-label="Date range">
         {PRESET_LINKS.map(([v, label]) => <Link key={v} href={href({ range: v })} aria-current={range.preset === v ? "true" : undefined}
           className={`rounded-md px-3 py-1.5 text-sm ${range.preset === v ? "bg-ink text-white" : "text-ink-soft hover:bg-bg-2"}`}>{label}</Link>)}
       </nav>
@@ -109,12 +109,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <button className="btn btn-primary !min-h-9" type="submit">Apply</button>
         </form>
       </details>
-      <Link href={href(keep, !range.compare)} className="ml-auto text-sm text-ink-soft hover:text-ink" aria-pressed={range.compare}>
+      <Link href={href(keep, !range.compare)} className="text-sm text-ink-soft hover:text-ink sm:ml-auto" aria-pressed={range.compare}>
         {range.compare ? `Comparing with ${a.previous ? `${dayLabel(a.previous.from)} – ${dayLabel(a.previous.to)}` : "previous period"} · Turn off` : "Compare with previous period"}</Link>
       {range.clamped && <p className="basis-full text-sm text-ink-soft">Ranges are limited to {MAX_DAYS} days, so the start date was moved to {dayLabel(range.from)}.</p>}
     </div>
 
-    <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="kpis">
+    <div className="am-kpis mb-5 grid gap-4 grid-cols-2 xl:grid-cols-4" data-testid="kpis">
       <Kpi label="Revenue" value={c ? money(c.revenue) : "—"} now={c?.revenue ?? 0} before={p?.revenue ?? null} spark={s?.daily.map((d) => d.revenue) ?? []} compare={range.compare} />
       <Kpi label="Paid orders" value={c ? n(c.orders) : "—"} now={c?.orders ?? 0} before={p?.orders ?? null} spark={s?.daily.map((d) => d.orders) ?? []} compare={range.compare} />
       <Kpi label="Checkout conversion" value={o ? `${conversion}%` : "—"} now={conversion} before={prevConversion} spark={[]} compare={range.compare} />
