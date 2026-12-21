@@ -1,5 +1,6 @@
 "use client";
 
+import ActionForm from "@/components/ActionForm";
 import { useState } from "react";
 import { offerBadge, type Offer } from "@/lib/offers";
 import BookPicker from "../platform/BookPicker";
@@ -20,11 +21,12 @@ export default function OfferForm({ offer, books, collections, categories }: {
   const set = (k: keyof typeof draft) => (e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, [k]: e.target.value });
   const preview = offerBadge({ kind, value: kind === "flat" ? Math.round(Number(draft.value || 0) * 100) : Number(draft.value || 0), buy_qty: Number(draft.buy), get_qty: Number(draft.get),
     get_percent: Number(draft.getPct), bundle_qty: Number(draft.qty), bundle_price: Math.round(Number(draft.price || 0) * 100), code: null } as Offer);
-  return <form action="/api/admin/offers" method="post" className="grid gap-4">
+  return <ActionForm key={offer ? String((offer as { updated_at?: string }).updated_at) : "new"} action="/api/admin/offers"><div className="grid gap-4">
     <input type="hidden" name="action" value="save" />{offer && <input type="hidden" name="id" value={offer.id} />}
     <div className="flex flex-wrap items-center gap-3 rounded-lg bg-bg-2 px-4 py-3 text-sm"><span className="text-ink-soft">Customers see</span>
       <span className="pill-offer">{preview}</span>{draft.code && <span className="pill-offer">Code {draft.code.toUpperCase()}</span>}</div>
     <div className="grid gap-4 sm:grid-cols-2">
+      {!offer && <input type="hidden" name="id" value="" />}
       <label className="text-sm">Name (admin only)<input name="name" required maxLength={120} defaultValue={offer?.name ?? ""} placeholder="Diwali 20% off" className={input} /></label>
       <label className="text-sm">Offer type<select name="kind" value={kind} onChange={(e) => setKind(e.target.value as Offer["kind"])} className={input}>
         <option value="percent">Percent off</option><option value="flat">Amount off (₹)</option><option value="bxgy">Buy X get Y</option><option value="bundle">Bundle price</option></select></label>
@@ -69,5 +71,5 @@ export default function OfferForm({ offer, books, collections, categories }: {
       <button className={`btn ${offer?.status === "paused" ? "btn-ghost" : "btn-primary"}`} type="submit" name="status" value="active">{offer?.status === "active" ? "Save" : offer?.status === "paused" ? "Save and resume" : "Save and go live"}</button>
       <button className="btn btn-ghost" type="submit" name="status" value="draft">Save as draft</button>
     </div>
-  </form>;
+  </div></ActionForm>;
 }

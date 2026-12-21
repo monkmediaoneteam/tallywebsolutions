@@ -1,3 +1,4 @@
+import ActionForm from "@/components/ActionForm";
 import type { Book } from "@/lib/db";
 import { FILE_TYPE_KEYS, FILE_TYPES } from "@/lib/file-types";
 import type { GstConfig } from "@/lib/gst";
@@ -15,7 +16,7 @@ export default function ProductForm({ book, categories, gst }: { book: Book; cat
     <label className="text-sm">{label}<input name={name} className={input} defaultValue={String((book as Record<string, unknown>)[name] ?? "")} {...props} /></label>;
   return <section className="rounded-xl border border-line bg-white p-5" aria-labelledby="details-heading">
     <h2 id="details-heading" className="font-semibold">Product details</h2>
-    <form action="/api/admin/products" method="post" className="mt-4 grid gap-4 sm:grid-cols-2">
+    <ActionForm action="/api/admin/products"><div className="mt-4 grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="action" value="save" /><input type="hidden" name="slug" value={book.slug} />
       {KEPT.map((name) => <input key={name} type="hidden" name={name} value={String((book as Record<string, unknown>)[name] ?? "")} />)}
       {/* The status is changed in the Status card; saving details keeps it as it is. */}
@@ -37,6 +38,6 @@ export default function ProductForm({ book, categories, gst }: { book: Book; cat
       <label className="text-sm">Specifications (Key: Value per line)<textarea name="facts" rows={5} className={input} placeholder={"Compatible with: TallyPrime 4.x, 5.x\nLicence: Single site"} defaultValue={Object.entries(book.facts || {}).filter(([k]) => !k.startsWith("_")).map(([k, v]) => `${k}: ${v}`).join("\n")} /></label>
       <p className="text-sm text-ink-soft sm:col-span-2">Changing the file type of an On sale product moves it to Coming soon until you choose On sale again. Discounts are set on the Offers screen.</p>
       <button className="btn btn-primary justify-self-start" type="submit">Update product</button>
-    </form>
+    </div></ActionForm>
   </section>;
 }

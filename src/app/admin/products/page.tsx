@@ -2,7 +2,6 @@ import { sql, type Book } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
 import AdminShell from "@/components/AdminShell";
-import { Search } from "lucide-react";
 import { PRODUCT_STATUSES, productStatus, type ProductStatus } from "@/lib/admin-catalogue";
 import { currentPrice } from "@/lib/money";
 import ProductTable, { type ProductRow } from "./ProductTable";
@@ -10,6 +9,7 @@ import CreateProduct from "./CreateProduct";
 import SortSelect from "./SortSelect";
 import { PRODUCT_SORTS, sortProducts, type ProductSort } from "@/lib/product-status";
 import CloudinarySync from "./CloudinarySync";
+import Pager from "@/components/admin/Pager";
 import { resolveProductCover } from "@/lib/cloudinary-assets";
 
 export const dynamic = "force-dynamic";
@@ -77,44 +77,29 @@ export default async function AdminProducts({
     <AdminShell active="books" title="Products" subtitle={`${all.length} products · ${counts["on-sale"]} on sale · ${counts["coming-soon"]} coming soon`} actions={create}>
       {notice && <p className="mb-4 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">{notice}</p>}
       {error && <p className="mb-4 rounded-2 border border-danger/30 bg-danger/10 px-4 py-3 text-[15px] text-danger" role="alert">{error}</p>}
-      <CloudinarySync />
-
       <div className="overflow-hidden rounded-xl border border-line bg-white">
-        <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
-          <form method="get" className="flex min-w-0 flex-1 flex-wrap items-center gap-2" role="search">
+        <div className="am-toolbar">
+          <form method="get" className="am-product-filter" role="search">
             {filter && <input type="hidden" name="status" value={filter} />}
             <label className="sr-only" htmlFor="admin-product-search">Search products</label>
-            <div className="relative min-w-40 max-w-sm flex-1">
-              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-              <input id="admin-product-search" name="q" defaultValue={q} placeholder="Search name, web address or category" className="field-input w-full" style={{ paddingLeft: 36 }} />
-            </div>
-            <button className="btn btn-ghost" type="submit">Search</button>
+            <input id="admin-product-search" name="q" type="search" defaultValue={q} placeholder="Search name or category" className="field-input" />
+            <button className="btn" type="submit">Search</button>
             <SortSelect key={sort} value={sort} />
-            {(q || filter || sort) && <a className="text-sm text-ink-soft underline" href="/admin/products">Reset</a>}
+            {(q || filter || sort) && <a className="btn" href="/admin/products">Clear</a>}
           </form>
-          <nav aria-label="Filter by status" className="flex flex-wrap gap-1">
+          <nav aria-label="Filter by status" className="am-chips">
             {([["", "All", all.length], ...Object.entries(PRODUCT_STATUSES).map(([key, label]) => [key, label, counts[key as ProductStatus]])] as [string, string, number][])
               .filter(([key, , n]) => key !== "submission" || n > 0 || key === filter).map(([key, label, n]) =>
-                <a key={key || "all"} href={href({ status: key, page: 1 })} aria-current={filter === key ? "page" : undefined}
-                  className={`rounded-full border px-3 py-1 text-sm ${filter === key ? "border-brand bg-brand text-white" : "border-line text-ink-soft hover:bg-bg-3 hover:text-ink"}`}>
-                  {label} <span className="tabular-nums opacity-70">{n}</span></a>)}
+                <a key={key || "all"} href={href({ status: key, page: 1 })} aria-current={filter === key ? "page" : undefined}>{label} <span>{n}</span></a>)}
           </nav>
         </div>
 
         {shown.length ? <ProductTable rows={shown} query={href({ page: current }).split("?")[1] ?? ""} />
           : <p className="p-8 text-center text-sm text-ink-soft">{all.length ? "No products match this search." : "No products yet. Use Add product to create the first one."}</p>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-ink-soft">
-          <span>{matches.length ? `Showing ${(current - 1) * PAGE + 1}–${Math.min(current * PAGE, matches.length)} of ${matches.length}` : "Showing 0 of 0"}</span>
-          {pages > 1 && <nav className="flex items-center gap-1" aria-label="Pages">
-            {current > 1 && <a className="rounded-1 px-2.5 py-1 hover:bg-bg-3" href={href({ page: current - 1 })}>Previous</a>}
-            {Array.from({ length: pages }, (_, i) => i + 1).map((n) =>
-              <a key={n} href={href({ page: n })} aria-current={n === current ? "page" : undefined}
-                className={`rounded-1 px-2.5 py-1 tabular-nums ${n === current ? "bg-brand text-white" : "hover:bg-bg-3"}`}>{n}</a>)}
-            {current < pages && <a className="rounded-1 px-2.5 py-1 hover:bg-bg-3" href={href({ page: current + 1 })}>Next</a>}
-          </nav>}
-        </div>
+        <Pager page={current} size={PAGE} total={matches.length} href={(page) => href({ page })} />
       </div>
+      <details className="mt-4"><summary className="cursor-pointer font-medium text-ink-soft">Replace many product images with links</summary><div className="mt-3"><CloudinarySync /></div></details>
     </AdminShell>
   );
 }

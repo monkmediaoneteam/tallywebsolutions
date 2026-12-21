@@ -63,11 +63,12 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
         {STATUS_CHOICES.map((c) => <button key={c.value} type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: c.value, slugs: chosen })}>{PRODUCT_STATUSES[c.value]}</button>)}
         <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm text-danger" onClick={() => setPending({ op: "delete", slugs: chosen })}><Trash2 size={15} aria-hidden="true" />Delete</button>
         <button type="button" className="px-2 text-sm text-ink-soft underline" onClick={() => setSelected(new Set())}>Clear</button>
-      </> : <span className="text-sm text-ink-soft">Select products to change their status or delete them together.</span>}
+      </> : <><label className="flex items-center gap-2 text-sm min-[701px]:hidden"><input type="checkbox" checked={false} disabled={!selectable.length} onChange={() => setSelected(new Set(selectable))} className="h-5 w-5" />Select all on this page</label>
+        <span className="hidden text-sm text-ink-soft min-[701px]:inline">Select products to change their status or delete them together.</span></>}
     </div>
 
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[940px] text-sm">
+      <table className="am-cards am-products w-full min-w-[940px] text-sm">
         <thead className="bg-bg-2">
           <tr className="text-left text-ink-soft">
             <th scope="col" className="w-10 p-3">
@@ -89,29 +90,29 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
             const edit = `/admin/products/${encodeURIComponent(r.slug)}`;
             const isSelected = selected.has(r.slug);
             return <tr key={r.slug} className={`border-t border-line ${isSelected ? "bg-brand/5" : "hover:bg-bg-2"}`}>
-              <td className="p-3">
+              <td className="full pick p-3">
                 <input type="checkbox" checked={isSelected} disabled={!r.editable} onChange={() => toggle(r.slug)} className="h-4 w-4 accent-[color:var(--color-brand)]"
                   aria-label={r.editable ? `Select ${r.title}` : `${r.title} is a developer submission; open it to change its status`} />
               </td>
-              <td className="p-3">
+              <td className="full name p-3">
                 <div className="flex items-center gap-3">
                   <AdminThumb cover={r.cover} format={r.format} />
                   <div className="min-w-0">
                     <a href={edit} className="font-medium hover:underline">{r.title}</a>
-                    <p className="truncate text-xs text-ink-soft">{r.slug}</p>
+                    <p className="break-all text-xs text-ink-soft">{r.slug}</p>
                   </div>
                 </div>
               </td>
-              <td className="p-3">{r.category ?? <span className="text-ink-soft">—</span>}</td>
-              <td className="p-3">{r.format}</td>
-              <td className="p-3"><StatusBadge status={r.status} /></td>
-              <td className="whitespace-nowrap p-3">{r.added ? day(r.added) : <span className="text-ink-soft" title="Added before dates were recorded">—</span>}</td>
-              <td className="p-3 text-right tabular-nums">{r.orders}</td>
-              <td className="p-3 text-right tabular-nums">
+              <td data-label="Category" className="p-3">{r.category ?? <span className="text-ink-soft">—</span>}</td>
+              <td data-label="File type" className="off p-3">{r.format}</td>
+              <td data-label="Status" className="p-3"><StatusBadge status={r.status} /></td>
+              <td data-label="Added" className="whitespace-nowrap p-3">{r.added ? day(r.added) : <span className="text-ink-soft" title="Added before dates were recorded">—</span>}</td>
+              <td data-label="Orders" className="off p-3 text-right tabular-nums">{r.orders}</td>
+              <td data-label="Price" className="p-3 text-right tabular-nums">
                 {r.salePrice ? <><span className="font-medium">{rupees(r.salePrice)}</span><br /><s className="text-xs text-ink-soft">{rupees(r.price)}</s></> : r.price > 0 ? rupees(r.price) : <span className="text-ink-soft">Not set</span>}
               </td>
-              <td className="p-3">
-                <div className="flex justify-end gap-1">
+              <td className="full p-3">
+                <div className="am-row-actions flex justify-end gap-1">
                   <a href={`/products/${encodeURIComponent(r.slug)}`} target="_blank" rel="noopener noreferrer" className="grid h-8 w-8 place-items-center rounded-1 text-ink-soft hover:bg-bg-3 hover:text-ink" title="View in store" aria-label={`View ${r.title} in store`}><ExternalLink size={16} aria-hidden="true" /></a>
                   <a href={edit} className="grid h-8 w-8 place-items-center rounded-1 text-ink-soft hover:bg-bg-3 hover:text-ink" title="Edit" aria-label={`Edit ${r.title}`}><Pencil size={16} aria-hidden="true" /></a>
                   <button type="button" disabled={!r.editable} onClick={() => setPending({ op: "delete", slugs: [r.slug] })} className="grid h-8 w-8 place-items-center rounded-1 text-danger hover:bg-danger/10 disabled:opacity-30"

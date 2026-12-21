@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { load } from "./test-commerce.mjs";
 
-const { calculateGst, parseGstConfig, formatGstRate } = load("src/lib/gst.ts");
+const { calculateGst, parseGstConfig, formatGstRate, isGstin } = load("src/lib/gst.ts");
 
 // 18% intra-state on ₹1,000 (100000 paise) -> ₹180 GST (₹90 CGST + ₹90 SGST), ₹1,180 total
 const g18 = calculateGst(100000, 18, "intra");
@@ -36,6 +36,8 @@ const cfg = parseGstConfig({ ratePercent: 16.5, mode: "inter", gstin: " 24aaaaa0
 assert.equal(cfg.ratePercent, 16.5);
 assert.equal(cfg.mode, "inter");
 assert.equal(cfg.gstin, "24AAAAA0000A1Z5");
+assert.ok(isGstin("24AAAAA0000A1Z5"));
+for (const bad of ["NOTAGSTIN", "24AAAAA0000A1Z", "24AAAAA0000A1X5", "24aaaaa0000a1z5"]) assert.ok(!isGstin(bad), bad);
 assert.equal(cfg.sellerState, "Gujarat");
 assert.equal(parseGstConfig({ ratePercent: -5 }).ratePercent, 0);
 assert.equal(parseGstConfig({ ratePercent: 250 }).ratePercent, 0);

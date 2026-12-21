@@ -90,7 +90,7 @@ export default function Chart({ kind, labels, series, ariaLabel, height = 280, h
   return (
     <div className="min-w-0">
       <div className="relative w-full" style={{ height }}>
-        <canvas ref={canvas} role="img" aria-label={ariaLabel} data-chart-kind={kind} />
+        <canvas ref={canvas} className="max-w-full" role="img" aria-label={ariaLabel} data-chart-kind={kind} />
       </div>
       <div className="sr-only"><table>
         <caption>{ariaLabel}</caption>

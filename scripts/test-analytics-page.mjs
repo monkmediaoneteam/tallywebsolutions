@@ -35,35 +35,34 @@ const Page = load('../src/app/admin/analytics/page.tsx', {
 async function render(query = {}) {
   queries = 0; charts = [];
   const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve(query) }));
-  assert.equal(queries, 12, 'each page render executes exactly twelve analytics SQL queries');
+  assert.equal(queries, 13, 'each page render runs a fixed number of queries, however many orders there are');
   assert.doesNotMatch(html, /We could not load this page|do not pay again/i);
-  assert.equal((html.match(/data-kpi=/g) || []).length, 12);
-  assert.equal((html.match(/<polyline/g) || []).length, 12, 'all twelve cards have a visible trend');
+  for (const label of ['Revenue', 'Paid orders', 'Checkout conversion', 'Average order value']) assert.ok(kpi(html, label), label);
   return html;
 }
+// The text of one number card.
+const kpi = (html, label) => html.split('data-testid="kpis"')[1].match(new RegExp(`>${label}</p>.*?tabular-nums">([^<]*)<`))?.[1];
 try {
-  assert.match(await render(), /No orders in this range/);
+  const empty = await render();
+  assert.match(empty, /No paid orders in this range/); assert.match(empty, /No checkouts started in this range/); assert.match(empty, /No sales in this range/);
+  assert.equal(charts.length, 0, 'no empty chart is drawn');
   await db.query('insert into books(slug,title,price_inr) values($1,$2,$3)', ['only-product', 'Only product', 12345]);
-  const oneProduct = await render();
-  assert.match(oneProduct, /Only product/, 'one product and no orders renders the no-sales widget');
-  assert.match(oneProduct, /No orders in this range/);
   const today = analytics.todayIndia();
   const items = JSON.stringify([{ slug: 'only-product', title: 'Only product', price: 12345, discount: 200 }]);
-  await db.query(`insert into orders(id,email,items,subtotal,total,status,created_at,paid_at) values('one-paid','real@example.in',$1::jsonb,12345,12345,'paid',now(),now())`, [items]);
+  await db.query(`insert into orders(id,email,items,subtotal,total,status,created_at,paid_at) values('one-paid','real@example.in',$1::jsonb,12345,12345,'fulfilled',now(),now())`, [items]);
+  await db.query(`insert into orders(id,email,items,subtotal,total,status,created_at) values('left','real@example.in',$1::jsonb,12345,12345,'created',now())`, [items]);
   const populated = await render({ from: today, to: today });
-  assert.match(populated, /data-kpi="Revenue"[\s\S]*?data-value="true">₹123\.45/);
-  assert.match(populated, /data-kpi="Orders"[\s\S]*?data-value="true">1</);
-  assert.match(populated, /data-kpi="Discount given"[\s\S]*?₹2/);
-  assert.doesNotMatch(populated, /data-kpi="Wishlist adds"/);
-  const combo = charts.find(c => c.ariaLabel === 'Revenue and orders over time');
-  assert.equal(combo.kind, 'combo');
-  assert.deepEqual(combo.series.map(s => [s.label, s.as, s.axis]), [['Orders', 'bar', 'left'], ['Revenue', 'line', 'right'], ['Revenue, previous period', 'line', 'right']]);
-  assert.equal(combo.series[2].dashed, true);
-  assert.equal(charts.find(c => c.ariaLabel === 'Payment outcomes').kind, 'bar');
-  await render({ from: today, to: today, compare: '0' });
-  assert.equal(charts.find(c => c.kind === 'combo').series.length, 2);
+  assert.equal(kpi(populated, 'Revenue'), '₹123.45', 'only the paid order counts as revenue');
+  assert.equal(kpi(populated, 'Paid orders'), '1');
+  assert.equal(kpi(populated, 'Checkout conversion'), '50%');
+  assert.match(populated, /Only product/); assert.match(populated, /Discounts given<\/dt><dd[^>]*>₹2</);
+  assert.match(populated, /Comparing with/);
+  const chart = charts.find(c => c.ariaLabel === 'Revenue over time');
+  assert.deepEqual([chart.kind, chart.series.map(x => x.label), chart.series[0].data], ['bar', ['Revenue'], [12345]]);
+  assert.match(await render({ from: today, to: today, compare: '0' }), /Compare with previous period/);
   await render({ from: '2026-99-99', to: today });
+  // An older database without some tables still shows the rest.
   await db.exec('drop table downloads; drop table offer_redemptions; alter table books drop column category_slug cascade;');
-  assert.match(await render(), /Not available for this store yet/);
-  console.log('Analytics page render checks passed: empty DB, one product, paid KPI values/trends, combo axes/comparison, payment bars, compare off, malformed dates and missing schema.');
+  assert.equal(kpi(await render({ from: today, to: today }), 'Revenue'), '₹123.45');
+  console.log('Analytics page render checks passed: empty store, revenue, conversion, chart, comparison, malformed dates and missing tables.');
 } finally { await db.close(); }

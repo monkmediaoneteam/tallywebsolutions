@@ -24,7 +24,9 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
   // Every bundle has its own product row (its price rules live there); older bundles and the starter ones get theirs here.
   if (selected === "collections") await ensureBundleRows();
   const anchors = new Map((selected === "collections" ? await sql`select slug, facts from books where coalesce(facts->>'_bundle_of', facts->>'_pack_of') is not null` as { slug: string; facts: Record<string, string> }[] : []).map((p) => [p.slug, p.facts]));
-  const records = (await getAdminContent(selected)).filter(record => !(selected === "modules" && type) || record.type === type);
+  const records = (await getAdminContent(selected))
+    // Banners and their sections are managed on the Banners screens only.
+    .filter(record => selected !== "modules" || (type ? record.type === type : record.type !== "banner" && record.type !== "banner-section"));
   const books = selected === "collections" ? (await sql`select b.slug, b.title, b.cover, b.price_inr, b.sale_price_inr, b.sale_starts_at, b.sale_ends_at, c.name as category from books b left join categories c on c.slug = b.category_slug where coalesce(b.facts->>'_bundle_of', b.facts->>'_pack_of', '') = '' order by b.title` as { slug: string; title: string; cover: string | null; price_inr: number; sale_price_inr: number | null; sale_starts_at: string | null; sale_ends_at: string | null; category: string | null }[])
     .map(({ price_inr, sale_price_inr, sale_starts_at, sale_ends_at, ...b }) => ({ ...b, price: currentPrice({ price_inr, sale_price_inr, sale_starts_at, sale_ends_at }).price })) : [];
   const collections = selected === "modules" ? await sql`select slug,title from content_collections order by title` as { slug: string; title: string }[] : [];
@@ -61,26 +63,26 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
       {packs !== undefined && <p className="mb-6 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">
         {Number(packs) > 0 ? `Created ${packs} bundle${packs === "1" ? "" : "s"}.` : "The starter bundles already exist; nothing was changed."}
         {Number(missing) > 0 && ` ${missing} add-on title${missing === "1" ? "" : "s"} from your list ${missing === "1" ? "was" : "were"} not found in Products, so those are left out until you add them.`}</p>}
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <form method="get" role="search" className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-3 [&>form]:flex-[1_1_240px]">
+        <form method="get" role="search" className="am-toolbar-search">
           <label className="sr-only" htmlFor="collection-search">Search bundles</label>
-          <input id="collection-search" name="q" defaultValue={search} placeholder="Search by name or web address" className="field-input max-w-sm flex-1" />
+          <input id="collection-search" name="q" defaultValue={search} placeholder="Search by name or web address" className="field-input" />
           <button className="btn btn-ghost" type="submit">Search</button>
         </form>
         <Link href="/admin/platform/collections?new=1" className="btn btn-primary"><Plus size={16} aria-hidden />New bundle</Link>
       </div>
       <div className="overflow-x-auto rounded-xl border border-line bg-white">
-        <table className="w-full text-left text-sm">
+        <table className="am-cards w-full text-left text-sm">
           <thead className="border-b border-line bg-bg-2 text-xs uppercase tracking-wide text-ink-soft"><tr>
             <th className="p-3 font-medium">Bundle</th><th className="p-3 font-medium">TDLs</th><th className="p-3 font-medium">Price</th><th className="p-3 font-medium">Status</th></tr></thead>
           <tbody>{shown.map((r) => { const slug = String(r.slug), book = priced.get(slug);
             return <tr key={slug} className="border-b border-line last:border-0 hover:bg-bg-2">
-              <td className="p-3"><Link href={`/admin/platform/collections?edit=${encodeURIComponent(slug)}`} className="font-medium text-brand hover:underline">{String(r.title)}</Link><span className="block text-xs text-ink-mute">{slug}</span></td>
-              <td className="p-3">{(() => { const all = Array.isArray(r.book_slugs) ? (r.book_slugs as string[]).length : 0, out = notLive.get(slug) ?? [];
+              <td className="full p-3"><Link href={`/admin/platform/collections?edit=${encodeURIComponent(slug)}`} className="font-medium text-brand hover:underline">{String(r.title)}</Link><span className="block text-xs text-ink-mute">{slug}</span></td>
+              <td data-label="TDLs" className="p-3">{(() => { const all = Array.isArray(r.book_slugs) ? (r.book_slugs as string[]).length : 0, out = notLive.get(slug) ?? [];
                 return out.length ? <><span className="font-medium">{all - out.length} of {all} on sale</span>
                   <span className="block text-xs text-danger">Not in the bundle for buyers until on sale: {out.join(", ")}</span></> : all; })()}</td>
-              <td className="p-3">{book?.active ? <>{inr(book.sale_price_inr ?? book.price_inr)}{book.sale_price_inr ? <span className="ml-2 text-xs text-ink-mute line-through">{inr(book.price_inr)}</span> : null}</> : <span className="text-ink-mute">Not for sale yet</span>}</td>
-              <td className="p-3 capitalize">{String(r.status)}</td></tr>; })}</tbody></table>
+              <td data-label="Price" className="p-3">{book?.active ? <>{inr(book.sale_price_inr ?? book.price_inr)}{book.sale_price_inr ? <span className="ml-2 text-xs text-ink-mute line-through">{inr(book.price_inr)}</span> : null}</> : <span className="text-ink-mute">Not for sale yet</span>}</td>
+              <td data-label="Status" className="p-3"><span className={`am-pill ${r.status === "published" ? "good" : ""}`}>{shownLabel(r)}</span></td></tr>; })}</tbody></table>
         {!shown.length && <p className="p-8 text-center text-sm text-ink-soft">{records.length ? "No bundles match this search." : "No bundles yet. Create one, or create the starter bundles below."}</p>}
       </div>
       {pages > 1 && <nav className="mt-4 flex items-center justify-between text-sm" aria-label="Pages">
@@ -89,18 +91,25 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
         {current < pages ? <Link className="btn btn-ghost" href={href(current + 1)}>Next</Link> : <span />}
       </nav>}
       <form method="post" action="/api/admin/platform/starter-packs" className="mt-8 flex flex-wrap items-center gap-4 rounded-2 border border-line bg-bg-2 p-4">
-        <div className="min-w-0 flex-1 text-sm"><p className="font-medium">Starter bundles</p>
+        <div className="min-w-0 flex-[1_1_240px] text-sm"><p className="font-medium">Starter bundles</p>
           <p className="text-ink-soft">Creates the five bundles and the complete one from your products, matched by name, at {STORE.packDiscountPercent}% off. Existing bundles are not changed. Open any bundle to change its TDLs, words, image and price.</p></div>
         <button type="submit" className="btn btn-ghost"><Plus size={16} aria-hidden />Create starter bundles</button></form>
     </section>;
   }
   return <section>
     {saved && <p className="mb-6 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">Saved. The store is updated.</p>}
-    <details className="mb-8 border-y border-line py-4"><summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><Plus size={16} aria-hidden />New {section === "authors" ? "developer" : section === "testimonials" ? "testimonial" : section === "media" ? "media item" : "module"}</summary><div className="pt-5"><Editor section={selected} record={selected === "modules" && type ? { type } : {}} {...options} /></div></details>
+    <details className="am-card mb-4 p-4"><summary className="flex cursor-pointer items-center gap-2 text-sm font-medium"><Plus size={16} aria-hidden />New {section === "authors" ? "developer" : section === "testimonials" ? "testimonial" : section === "media" ? "media item" : "module"}</summary><div className="pt-5"><Editor section={selected} record={selected === "modules" && type ? { type } : {}} {...options} /></div></details>
     {!records.length && <p className="text-sm text-ink-soft">No {section === "authors" ? "developers" : section} yet.</p>}
-    {records.map(record => <section key={String(record.id ?? record.slug)} className="mb-8 border-b border-line pb-8"><h2 className="mb-4 break-words text-lg font-medium">{String(record.title)}</h2><Editor section={selected} record={record} {...options} /></section>)}
+    <div className="grid gap-2">{records.map(record => <details key={String(record.id ?? record.slug)} className="am-card p-4"><summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1"><span className="mr-auto break-words font-medium">{String(record.title)}</span>
+      {selected === "modules" && <span className="text-ink-soft">{MODULE_NAMES[String(record.type)] ?? String(record.type).replace(/-/g, " ")}</span>}<span className={`am-pill ${record.status === "published" ? "good" : ""}`}>{shownLabel(record)}</span></summary>
+      <div className="pt-5"><Editor section={selected} record={record} {...options} /></div></details>)}</div>
   </section>;
 }
+
+const MODULE_NAMES: Record<string, string> = { hero: "Hero", banner: "Banner", "banner-section": "Banner section", announcement: "Announcement", promo: "Promo", "genre-switcher": "Category switcher", text: "Text", collection: "Bundle", author: "Developer" };
+const shownLabel = (r: Record<string, unknown>) => r.status !== "published" ? "Hidden" : r.publish_at && Date.parse(String(r.publish_at)) > Date.now() ? "Scheduled" : r.ends_at && Date.parse(String(r.ends_at)) <= Date.now() ? "Ended" : "Shown";
+// Dates are entered and shown in India time; the save route reads them that way.
+const indiaTime = (v: unknown) => v ? new Date(Date.parse(String(v)) + 330 * 60000).toISOString().slice(0, 16) : "";
 
 function Editor({ section, record = {}, books, collections, authors, categories, anchors }: { section: ContentSection; record?: Record<string, unknown>; anchors: Map<string, Record<string, string>>; books: PickerBook[]; collections: { slug: string; title: string }[]; authors: { id: string; name: string }[]; categories: { slug: string; name: string }[] }) {
   const id = String(record.id ?? record.slug ?? "");
@@ -126,9 +135,9 @@ function Editor({ section, record = {}, books, collections, authors, categories,
       : <label className="text-sm">{section === "authors" ? "About the developer" : section === "testimonials" ? "Quote" : "Copy"}<textarea name="body" className="field-input mt-1" rows={4} maxLength={20000} defaultValue={String(record.body ?? (record.payload as Record<string, unknown> | undefined)?.quote ?? "")} /></label>}
     {section === "collections" && <BookPicker books={books} selected={Array.isArray(record.book_slugs) ? record.book_slugs as string[] : []} pricing={bundleConfig({ facts: anchors.get(id) })} />}
     <div className="grid gap-4 sm:grid-cols-3">
-      <label className="text-sm">Status<select name="status" className="field-input mt-1" defaultValue={String(record.status ?? "draft")}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
-      {field("publish_at", "Publish at (with timezone)", { placeholder: "2026-10-10T12:00:00+05:30", maxLength: 40 })}
-      {isModule && field("ends_at", "Ends at (with timezone)", { placeholder: "2026-10-20T00:00:00+05:30", maxLength: 40 })}
+      <label className="text-sm">Status<select name="status" className="field-input mt-1" defaultValue={String(record.status ?? "published")}><option value="published">Shown on the store</option><option value="draft">Hidden</option>{record.status === "archived" && <option value="archived">Hidden (archived)</option>}</select></label>
+      {field("publish_at", "Show from (India time, optional)", { type: "datetime-local", defaultValue: indiaTime(record.publish_at) })}
+      {isModule && field("ends_at", "Hide after (India time, optional)", { type: "datetime-local", defaultValue: indiaTime(record.ends_at) })}
       {section !== "authors" && field("sort", "Sort order", { type: "number", min: -100000, max: 100000, step: 1 })}
     </div>
     <div className="flex flex-wrap gap-3"><button name="action" value="save" type="submit" className="btn btn-primary"><Save size={16} aria-hidden />Save</button>{id && <><Link href={`/admin/platform/preview?section=${section}&id=${encodeURIComponent(id)}`} className="btn btn-ghost" target="_blank" rel="noopener noreferrer"><Eye size={16} aria-hidden />Preview saved</Link><button name="action" value="delete" type="submit" formNoValidate className="btn btn-ghost"><Trash2 size={16} aria-hidden />Delete</button></>}</div>

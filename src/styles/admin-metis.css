@@ -67,7 +67,7 @@
 .admin-metis .am-page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---------- buttons, fields ---------- */
-.admin-metis .btn, .admin-metis button.btn {
+.admin-metis .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 14px;
   border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: 500 14px/1 var(--font-sans);
   cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s;
@@ -75,6 +75,8 @@
 .admin-metis .btn:hover { background: var(--bg-2); border-color: var(--line-2); }
 .admin-metis .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 .admin-metis .btn-primary:hover { background: var(--brand-deep); border-color: var(--brand-deep); }
+.admin-metis .btn-danger { color: var(--danger); }
+.admin-metis .btn-danger:hover { background: #fef2f2; border-color: #fecaca; }
 .admin-metis .btn:disabled { opacity: .5; cursor: not-allowed; }
 .admin-metis .round-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: #fff; display: inline-grid; place-items: center; color: var(--ink-soft); }
 
@@ -100,7 +102,7 @@
 .admin-metis .am-delta.good { color: var(--success); }
 .admin-metis .am-delta.bad { color: var(--danger); }
 .admin-metis .am-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
-.admin-metis .am-grid-even { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+.admin-metis .am-grid-even { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; }
 
 /* segmented period control */
 .admin-metis .am-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
@@ -134,18 +136,101 @@
 /* notices and errors keep their meaning */
 .admin-metis [role="alert"] { border-radius: 8px; }
 
-/* ---------- phones: the sidebar becomes a drawer-width column that scrolls with the page ---------- */
+.admin-metis .am-order-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; width: 100%; }
+.admin-metis .am-order-filter label { flex: 0 1 160px; }
+.admin-metis .am-order-filter .wide { flex: 1 1 260px; max-width: 420px; }
+
+.admin-metis .am-product-filter { display: flex; flex: 1 1 420px; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.admin-metis .am-product-filter > input[type="search"] { flex: 1 1 220px; width: auto; max-width: 380px; }
+
+/* ---------- lists: toolbar, filter chips, pager, simple rows ---------- */
+.admin-metis .am-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.admin-metis .am-toolbar-search { display: flex; flex: 1 1 280px; gap: 8px; min-width: 0; max-width: 460px; }
+.admin-metis .am-toolbar-search input { flex: 1; min-width: 0; }
+.admin-metis .am-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-metis .am-chips a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--ink-soft); }
+.admin-metis .am-chips a:hover { background: var(--bg-3); color: var(--ink); }
+.admin-metis .am-chips a[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.admin-metis .am-chips span { font-variant-numeric: tabular-nums; opacity: .75; }
+.admin-metis .am-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--ink-soft); }
+.admin-metis .am-pager nav { display: flex; gap: 8px; }
+.admin-metis .am-list { list-style: none; margin: 0; padding: 4px 18px; }
+.admin-metis .am-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.admin-metis .am-list li:first-child { border-top: 0; }
+.admin-metis .am-list li > :first-child { margin-right: auto; font-weight: 500; }
+.admin-metis .am-list li > a:first-child { padding-block: 4px; }
+.admin-metis .am-list a:hover { text-decoration: underline; }
+.admin-metis .am-spin { margin-left: auto; animation: am-spin .8s linear infinite; }
+@keyframes am-spin { to { rotate: 360deg; } }
+
+/* ---------- desktop: the sidebar (a closed popover) is always there ---------- */
+.admin-metis .am-menu-btn, .admin-metis .am-sidebar-top, .admin-metis .am-sidebar-search { display: none; }
+.admin-metis .am-sidebar { margin: 0; height: auto; max-height: none; color: inherit; border-width: 0 1px 0 0; }
+@media (min-width: 901px) { .admin-metis .am-sidebar { display: block; } }
+
+/* ---------- phones and tablets: a slide-in menu instead of the sidebar ---------- */
 @media (max-width: 900px) {
-  .admin-metis .am-sidebar { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-  .admin-metis .am-shell { display: block; }
-  .admin-metis .am-header { position: sticky; }
+  .admin-metis .am-header { gap: 10px; padding: 0 12px; }
+  .admin-metis .am-menu-btn { display: inline-grid; }
   .admin-metis .am-brand { width: auto; }
-  .admin-metis .am-main { margin-left: 0; padding: 20px 16px 40px; }
+  .admin-metis .am-header > .am-search, .admin-metis .am-user > span, .admin-metis .am-kbd { display: none; }
+  .admin-metis .am-user { width: 40px; height: 40px; justify-content: center; padding: 0; border: 1px solid var(--line); color: var(--ink-soft); }
+  .admin-metis .round-btn { width: 40px; height: 40px; }
+  .admin-metis .am-main { margin-left: 0; padding: calc(var(--header-height) + 18px) 16px 40px; }
   .admin-metis .am-grid { grid-template-columns: minmax(0, 1fr); }
-  .admin-metis .am-search { display: none; }
-  .admin-metis .am-user > span:nth-child(2) { display: none; }
-  .admin-metis .am-header { gap: 8px; padding: 0 12px; }
-  .admin-metis .am-nav { grid-auto-flow: column; overflow-x: auto; padding-bottom: 4px; }
-  .admin-metis .am-nav a[aria-current="page"]::before { display: none; }
-  .admin-metis .am-nav-label { display: none; }
+
+  .admin-metis .am-sidebar { top: 0; bottom: 0; right: auto; height: 100dvh; width: min(320px, 88vw); padding: 10px 12px 28px; overscroll-behavior: contain; box-shadow: 0 0 40px rgb(0 0 0 / .18); translate: -100% 0; transition: translate .2s ease-out, display .2s allow-discrete, overlay .2s allow-discrete; }
+  .admin-metis .am-sidebar:popover-open { translate: 0 0; }
+  @starting-style { .admin-metis .am-sidebar:popover-open { translate: -100% 0; } }
+  .admin-metis .am-sidebar::backdrop { background: rgb(24 24 27 / .45); }
+  .admin-metis .am-sidebar-top { display: flex; align-items: center; justify-content: space-between; padding: 0 0 10px 12px; }
+  .admin-metis .am-sidebar-search { display: block; margin-bottom: 10px; }
+  .admin-metis .am-sidebar-search .am-search input { height: 44px; padding-right: 12px !important; }
+  .admin-metis .am-nav a { min-height: 44px; }
+
+  /* Fingers need bigger targets, and iPhones zoom the page into any field with text under 16px. */
+  .admin-metis .btn, .admin-metis .field-input, .admin-metis input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), .admin-metis select { min-height: 42px; }
+  .admin-metis .field-input, .admin-metis input, .admin-metis select, .admin-metis textarea { font-size: 16px !important; }
+  .admin-metis .am-chips a { min-height: 38px; }
+  .admin-metis summary { min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .admin-metis .am-sidebar { transition: none; } .admin-metis .am-spin { animation-duration: 2s; } }
+
+/* ---------- phones: each table row becomes a card, so nothing sits off screen ---------- */
+@media (max-width: 700px) {
+  .admin-metis .am-toolbar { align-items: stretch; flex-direction: column; }
+  .admin-metis .am-toolbar-search { flex: none; width: 100%; max-width: none; }
+  .admin-metis .am-order-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-metis .am-order-filter .wide { grid-column: 1 / -1; max-width: none; }
+  .admin-metis .am-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-metis .am-stat { padding: 14px; }
+  .admin-metis .am-stat-icon { display: none; }
+  .admin-metis .am-stat-value { font-size: 22px; }
+  .admin-metis .am-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .admin-metis .am-cards form:not(.contents) > button { min-height: 38px; }
+  .admin-metis .am-product-filter { flex: none; }
+  .admin-metis .am-product-filter > input[type="search"] { flex: 1 1 0; min-width: 0; max-width: none; }
+  .admin-metis .am-products tr { position: relative; }
+  .admin-metis .am-products td.pick { position: absolute; right: 16px; top: 16px; }
+  .admin-metis .am-products td.pick input { width: 22px; height: 22px; }
+  .admin-metis .am-products td.name { padding-right: 36px; }
+  .admin-metis .am-page-actions { width: 100%; }
+  .admin-metis table.am-cards, .admin-metis .am-cards tbody { display: block; min-width: 0; }
+  .admin-metis .am-cards thead { display: none; }
+  .admin-metis .am-cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .admin-metis .am-cards tbody tr:first-child { border-top: 0; }
+  .admin-metis .am-cards td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .admin-metis .am-cards td.full { grid-column: 1 / -1; }
+  .admin-metis .am-cards td.off { display: none; }
+  .admin-metis .am-cards td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--ink-mute); }
+  .admin-metis .am-cards td .am-row-actions { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
+  .admin-metis .am-cards .am-row-actions > a, .admin-metis .am-cards .am-row-actions button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 8px; }
+}
+
+/* Tablets: the product list drops File type and Orders, so nothing scrolls sideways. */
+@media (min-width: 701px) and (max-width: 1240px) {
+  .admin-metis .am-products { min-width: 0; }
+  .admin-metis .am-products :is(th, td):nth-child(2) { width: 38%; }
+  .admin-metis .am-products td { padding-inline: 8px; }
+  .admin-metis .am-products :is(th, td):is(:nth-child(4), :nth-child(7)) { display: none; }
 }

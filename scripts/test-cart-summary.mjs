@@ -8,7 +8,7 @@ const books = new Map([
 const route = load('src/app/api/cart/summary/route.ts', {
   '@/lib/db': { getBook: async slug => books.get(slug) ?? null },
   '@/lib/reader-auth': { checkOrigin: req => req.headers.get('origin') === 'https://example.com' },
-  '@/lib/site-settings': { getSiteSettings: async () => ({}) },
+  '@/lib/site-settings': { getSiteSettings: async () => ({}), getGstConfig: async () => ({ ratePercent: 0, mode: 'intra' }) },
   '@/lib/offer-data': {
     cartLineContext: async () => ({ categories: [], collections: [] }),
     loadOffers: async () => [{ id: 'o1', name: 'Ten off', kind: 'percent', scope: 'all', targets: [], value: 10, cap: null, buy_qty: null, get_qty: null, get_percent: null,
