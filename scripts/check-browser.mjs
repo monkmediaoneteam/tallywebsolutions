@@ -65,7 +65,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
     await page.goto(base + '/products/researching-research-for-ayurveda');
     await expect(page.getByText('Ordering opens soon.', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Save to bag: Researching Research for Ayurveda' }).click();
-    await expect(page.getByRole('dialog', { name: /Your bag/ })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /Your cart/ })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.goto(base + '/cart');
     await expect(page.getByRole('heading', { name: 'Researching Research for Ayurveda', exact: true })).toBeVisible();
@@ -74,7 +74,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Researching Research for Ayurveda', exact: true })).toBeVisible();
     await page.getByRole('button', { name: /Remove Researching/ }).click();
-    await expect(page.getByText('Your bag is empty.')).toBeVisible();
+    await expect(page.getByText('Your cart is empty.')).toBeVisible();
     await page.goto(base + '/checkout?book=researching-research-for-ayurveda');
     await expect(page.getByText('Online ordering is currently unavailable.', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Payment unavailable' })).toBeDisabled();

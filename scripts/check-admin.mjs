@@ -40,9 +40,11 @@ try {
   const draft = `admin-check-and-title-${stamp}`;
   await page.getByLabel('Name').first().fill(draftName);
   await expect(page.getByLabel('Web address')).toHaveValue(draft);
-  await page.getByRole('button', { name: 'Create draft' }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin/products/${draft}\\?saved=1`));
+  await page.getByRole('button', { name: 'Add to Coming soon' }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/products/${draft}\\?saved=coming-soon`));
   await expect(page.getByRole('heading', { level: 1, name: draftName })).toBeVisible();
+  // Coming soon needs no file: customers can see the new product straight away.
+  expect((await page.request.get(`${base}/products/${draft}`)).status()).toBe(200);
 
   // Every detail saved in admin must show on the storefront product page.
   const slug = 'demo-auto-narration-in-vouchers';
@@ -79,30 +81,30 @@ try {
   await expect(page).toHaveURL(new RegExp(`/admin/products/${slug}\\?error=`));
   await expect(page.getByText('Not saved.')).toBeVisible();
 
-  // Removing from the store hides the page; restoring brings it back.
+  // Hidden takes the page away; Coming soon brings it back.
   await page.goto(editor, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Remove from store' }).click();
-  await expect(page).toHaveURL(`${editor}?saved=1`);
+  await page.getByRole('button', { name: /^Hidden/ }).click();
+  await expect(page).toHaveURL(`${editor}?saved=hidden`);
   expect((await page.request.get(store)).status()).toBe(404);
-  await page.getByRole('button', { name: 'Restore to store' }).click();
-  await expect(page).toHaveURL(`${editor}?saved=1`);
+  await page.getByRole('button', { name: /^Coming soon/ }).click();
+  await expect(page).toHaveURL(`${editor}?saved=coming-soon`);
   expect((await page.request.get(store)).status()).toBe(200);
 
-  // Bulk: select two rows, remove them from the store, then show them again.
+  // Bulk: select two rows, hide them, then make them Coming soon.
   await page.goto(`${base}/admin/products?q=demo-auto`);
   const boxes = page.locator('tbody input[type="checkbox"]:not([disabled])');
   await boxes.nth(0).check();
   await boxes.nth(1).check();
   await expect(page.getByText('2 selected')).toBeVisible();
-  await page.getByRole('button', { name: 'Remove from store' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove from store' }).click();
-  await expect(page.getByText(/Removed 2 products from the store/)).toBeVisible();
+  await page.getByRole('button', { name: 'Hidden', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Set to Hidden' }).click();
+  await expect(page.getByText(/2 products are now Hidden/)).toBeVisible();
   expect((await page.request.get(store)).status()).toBe(404);
   await page.waitForLoadState('networkidle');
   await expect(async () => { await page.getByLabel('Select all products on this page').click(); await expect(page.getByText(/\d+ selected/)).toBeVisible({ timeout: 3000 }); }).toPass({ timeout: 40000 });
-  await page.getByRole('button', { name: 'Show in store' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Show in store' }).click();
-  await expect(page.getByText(/Restored \d+ products? to the store/)).toBeVisible();
+  await page.getByRole('button', { name: 'Coming soon', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Set to Coming soon' }).click();
+  await expect(page.getByText(/\d+ products? (is|are) now Coming soon/)).toBeVisible();
   expect((await page.request.get(store)).status()).toBe(200);
   // Banners are managed like products: a table with edit and delete, one page per banner, and sections that set layout and size.
   const saved = () => expect(page.getByText('Saved. The site is updated.')).toBeVisible();

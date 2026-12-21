@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
-import type { ProductStatus } from "@/lib/product-status";
+import { ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { PRODUCT_STATUSES, STATUS_CHOICES, type ProductStatus, type StatusChoice } from "@/lib/product-status";
 import StatusBadge from "./StatusBadge";
 
 export type ProductRow = {
@@ -15,10 +15,13 @@ export type ProductRow = {
   salePrice: number | null;
   orders: number;
   status: ProductStatus;
+  added: string | null; // ISO dates from the admin history; null when it was never recorded
+  changed: string | null;
   editable: boolean; // developer submissions are changed through their own page, not bulk actions
 };
 
-type Pending = { op: "show" | "hide" | "delete"; slugs: string[] };
+type Pending = { op: StatusChoice | "delete"; slugs: string[] };
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function AdminThumb({ cover, format }: { cover: string | null; format: string }) {
@@ -29,7 +32,7 @@ function AdminThumb({ cover, format }: { cover: string | null; format: string })
   return <img src={cover} alt="" onError={() => setBroken(true)} className="h-10 w-10 shrink-0 rounded-1 border border-line object-cover" />;
 }
 
-// The products list: select rows (or all on this page), then show, hide or delete them together.
+// The products list: select rows (or all on this page), then change their status or delete them together.
 // Every action posts to the products API, which checks it again and reports what it did.
 export default function ProductTable({ rows, query = "" }: { rows: ProductRow[]; query?: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -56,15 +59,15 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
     <div className={`flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-4 py-2 ${count ? "bg-brand/5" : ""}`} aria-live="polite">
       {count ? <>
         <span className="mr-auto text-sm font-medium">{count} selected</span>
-        <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: "show", slugs: chosen })}><Eye size={15} aria-hidden="true" />Show in store</button>
-        <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: "hide", slugs: chosen })}><EyeOff size={15} aria-hidden="true" />Remove from store</button>
+        <span className="text-sm text-ink-soft">Set to</span>
+        {STATUS_CHOICES.map((c) => <button key={c.value} type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: c.value, slugs: chosen })}>{PRODUCT_STATUSES[c.value]}</button>)}
         <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm text-danger" onClick={() => setPending({ op: "delete", slugs: chosen })}><Trash2 size={15} aria-hidden="true" />Delete</button>
         <button type="button" className="px-2 text-sm text-ink-soft underline" onClick={() => setSelected(new Set())}>Clear</button>
-      </> : <span className="text-sm text-ink-soft">Select products to show, hide or delete them together.</span>}
+      </> : <span className="text-sm text-ink-soft">Select products to change their status or delete them together.</span>}
     </div>
 
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] text-sm">
+      <table className="w-full min-w-[940px] text-sm">
         <thead className="bg-bg-2">
           <tr className="text-left text-ink-soft">
             <th scope="col" className="w-10 p-3">
@@ -75,6 +78,7 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
             <th scope="col" className="p-3 font-medium">Category</th>
             <th scope="col" className="p-3 font-medium">File type</th>
             <th scope="col" className="p-3 font-medium">Status</th>
+            <th scope="col" className="p-3 font-medium">Added</th>
             <th scope="col" className="p-3 text-right font-medium">Orders</th>
             <th scope="col" className="p-3 text-right font-medium">Price</th>
             <th scope="col" className="p-3 text-right font-medium">Actions</th>
@@ -87,7 +91,7 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
             return <tr key={r.slug} className={`border-t border-line ${isSelected ? "bg-brand/5" : "hover:bg-bg-2"}`}>
               <td className="p-3">
                 <input type="checkbox" checked={isSelected} disabled={!r.editable} onChange={() => toggle(r.slug)} className="h-4 w-4 accent-[color:var(--color-brand)]"
-                  aria-label={r.editable ? `Select ${r.title}` : `${r.title} is a developer submission; open it to change visibility`} />
+                  aria-label={r.editable ? `Select ${r.title}` : `${r.title} is a developer submission; open it to change its status`} />
               </td>
               <td className="p-3">
                 <div className="flex items-center gap-3">
@@ -101,6 +105,7 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
               <td className="p-3">{r.category ?? <span className="text-ink-soft">—</span>}</td>
               <td className="p-3">{r.format}</td>
               <td className="p-3"><StatusBadge status={r.status} /></td>
+              <td className="whitespace-nowrap p-3">{r.added ? day(r.added) : <span className="text-ink-soft" title="Added before dates were recorded">—</span>}</td>
               <td className="p-3 text-right tabular-nums">{r.orders}</td>
               <td className="p-3 text-right tabular-nums">
                 {r.salePrice ? <><span className="font-medium">{rupees(r.salePrice)}</span><br /><s className="text-xs text-ink-soft">{rupees(r.price)}</s></> : r.price > 0 ? rupees(r.price) : <span className="text-ink-soft">Not set</span>}
@@ -126,17 +131,17 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
         <input type="hidden" name="back" value={query} />
         {pending.slugs.map((slug) => <input key={slug} type="hidden" name="slugs" value={slug} />)}
         <h2 id="bulk-title" className="text-lg font-semibold">
-          {pending.op === "delete" ? `Delete ${confirmText}?` : pending.op === "hide" ? `Remove ${confirmText} from the store?` : `Show ${confirmText} in the store?`}
+          {pending.op === "delete" ? `Delete ${confirmText}?` : `Set ${confirmText} to ${PRODUCT_STATUSES[pending.op]}?`}
         </h2>
         <p className="text-sm text-ink-soft">{pending.op === "delete"
-          ? "This cannot be undone. Products with orders or wishlists are kept; remove those from the store instead."
-          : pending.op === "hide" ? "Customers will no longer see them. You can restore them at any time." : "They will be visible to customers again. Only products that are released can be bought."}</p>
+          ? "This cannot be undone. Products with orders or wishlists are kept; set those to Hidden instead."
+          : `${STATUS_CHOICES.find((c) => c.value === pending.op)?.hint}${pending.op === "on-sale" ? " A product without a price or file is left as it is." : ""}`}</p>
         {pending.op === "delete" && <label className="flex items-start gap-2 text-[15px]">
           <input type="checkbox" name="confirmed" required className="mt-1 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]" />I understand this is permanent.</label>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn btn-ghost" onClick={() => setPending(null)}>Cancel</button>
           <button type="submit" className="btn btn-primary" style={pending.op === "delete" ? { background: "var(--color-danger)" } : undefined}>
-            {pending.op === "delete" ? "Delete" : pending.op === "hide" ? "Remove from store" : "Show in store"}</button>
+            {pending.op === "delete" ? "Delete" : `Set to ${PRODUCT_STATUSES[pending.op]}`}</button>
         </div>
       </form>}
     </dialog>

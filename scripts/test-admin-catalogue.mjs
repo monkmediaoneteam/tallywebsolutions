@@ -19,4 +19,13 @@ assert.throws(() => a.parseCategory(form({ slug: 'ok', name: 'x', parent_slug: '
 
 const list = a.releaseChecklist({ active: true, price_inr: 0, file_url: null, release_approved: false, scan_status: 'pending', third_party: false });
 assert.deepEqual(list.map(i => i.ok), [true, false, false, false, false]);
+const ready = { active: true, price_inr: 100, file_url: 'x', release_approved: true, scan_status: 'clean', third_party: false };
+assert.equal(a.productStatus(ready), 'on-sale');
+assert.equal(a.productStatus({ ...ready, file_url: null, release_approved: false }), 'coming-soon', 'shown without a file is Coming soon');
+assert.equal(a.productStatus({ ...ready, active: false }), 'hidden');
+const { sortProducts } = load('src/lib/product-status.ts');
+const row = (title, added, price, orders, changed = added) => ({ title, added, changed, price, salePrice: null, orders });
+const rows = [row('B', '2026-12-01', 300, 1), row('C', null, 100, 9), row('A', '2026-12-05', 200, 0), row('D', '2026-11-01', 50, 0, '2026-12-20')];
+const order = (s) => sortProducts(rows, s).map(r => r.title).join('');
+assert.deepEqual(['', 'oldest', 'changed', 'name', 'price-asc', 'price-desc', 'orders'].map(order), ['ABDC', 'DBAC', 'DABC', 'ABCD', 'DCAB', 'BACD', 'CBAD'], 'undated products go last');
 console.log('Admin catalogue checks passed: sale parsing (IST), category validation, release checklist.');

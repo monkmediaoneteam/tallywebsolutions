@@ -8,7 +8,7 @@ export default function SiteFooter({ name, categories }: { name: string; categor
   const [brand, by] = name.includes(" by ") ? [name.split(" by ")[0], name.split(" by ").slice(1).join(" by ")] : [name, ""];
   const cols: [string, typeof ShoppingBag, [string, string][]][] = [
     ["Shop", ShoppingBag, [[`All ${STORE.itemWord}s`, "/search"], ["Bundles", "/bundles"], ["New", "/search?list=new"], ["Offers", "/search?offer=1"], ["Wishlist", "/wishlist"]]],
-    ["Account", UserRound, [["Library", "/library"], ["Bag", "/cart"], ["Sign in", "/login"]]],
+    ["Account", UserRound, [["Library", "/library"], ["Cart", "/cart"], ["Sign in", "/login"]]],
     ["Help", HelpCircle, [["Delivery", "/delivery-policy"], ["Refunds", "/refund-policy"], ["Privacy", "/privacy"], ["Terms", "/terms"]]],
   ];
   return <footer className="site-footer">

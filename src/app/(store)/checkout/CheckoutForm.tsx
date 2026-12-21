@@ -56,7 +56,7 @@ const customerErrors: Record<string, { message: string; field?: Field }> = {
   "Phone number is required.": { message: "Enter your mobile number.", field: "phone" },
   "Enter a 10-digit Indian mobile number.": { message: "Enter a 10-digit Indian mobile number.", field: "phone" },
   "That is not a valid mobile number.": { message: "Enter a valid Indian mobile number.", field: "phone" },
-  "A selected product is not available for sale.": { message: "A selected edition is no longer available to buy. Please review your selection." },
+  "A selected product is not available for sale.": { message: "A selected add-on is no longer available to buy. Please review your selection." },
   "This order was refunded.": { message: "This order has been refunded. Please review it in your library." },
 };
 
@@ -73,7 +73,7 @@ export default function CheckoutForm({ books, initialSlug, enabled }: { books: P
   const slugs = initialSlug ? [initialSlug] : cart.slugs;
   const selected = slugs.flatMap((slug) => books.filter((book) => book.slug === slug));
   const totals = selected.every((book) => book.saleable) ? cartTotals(selected.map((book) => ({ price_inr: book.price }))) : null;
-  const totalLabel = totals ? rupees(totals.total) : "Not yet on sale";
+  const totalLabel = totals ? rupees(totals.total) : "Coming soon";
   const unavailable = !totals || selected.length !== slugs.length || selected.some((book) => !book.saleable) || slugs.length > 20;
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
   const [busy, setBusy] = useState(false);
@@ -136,12 +136,12 @@ export default function CheckoutForm({ books, initialSlug, enabled }: { books: P
   }
 
   if (!initialSlug && !cart.ready) return <p role="status">Loading your selection...</p>;
-  if (!slugs.length) return <div className="empty-state"><h2>Your bag is empty.</h2><p>Choose an add-on before checking out.</p><Link className="btn btn-primary" href="/search">Explore add-ons <ArrowRight size={17} aria-hidden="true" /></Link></div>;
+  if (!slugs.length) return <div className="empty-state"><h2>Your cart is empty.</h2><p>Choose an add-on before checking out.</p><Link className="btn btn-primary" href="/search">Explore add-ons <ArrowRight size={17} aria-hidden="true" /></Link></div>;
   return <>
     <div className="checkout-layout">
       <form onSubmit={pay} className="checkout-form" aria-label="Customer details">
         {!enabled && <p className="purchase-paused">Online ordering is currently unavailable. <Link className="underline" href="/search">Continue browsing</Link> or return later.</p>}
-        {enabled && unavailable && <p className="purchase-paused">{slugs.length > 20 ? "Choose up to twenty add-ons per checkout." : "A selected edition is not currently available to buy."} <Link className="underline" href={initialSlug ? `/products/${encodeURIComponent(initialSlug)}` : "/cart"}>{initialSlug ? "View add-on details" : "Review your bag"}</Link>.</p>}
+        {enabled && unavailable && <p className="purchase-paused">{slugs.length > 20 ? "Choose up to twenty add-ons per checkout." : "A selected add-on is not currently available to buy."} <Link className="underline" href={initialSlug ? `/products/${encodeURIComponent(initialSlug)}` : "/cart"}>{initialSlug ? "View add-on details" : "Review your bag"}</Link>.</p>}
         {([{ key: "name", label: "Full name", type: "text", autoComplete: "name", maxLength: 100 },
           { key: "email", label: "Email address", type: "email", autoComplete: "email", maxLength: 254 },
           { key: "phone", label: "Indian mobile number", type: "tel", autoComplete: "tel", maxLength: 32 }] as const).map((field) => <div key={field.key}>
@@ -162,7 +162,7 @@ export default function CheckoutForm({ books, initialSlug, enabled }: { books: P
         <noscript><p className="small">JavaScript is required to complete checkout.</p></noscript>
         <p className="checkout-policy">By continuing, you agree to our <Link href="/terms">terms</Link> and <Link href="/refund-policy">refund policy</Link>. Digital add-ons are licensed for your own TallyPrime use.</p>
       </form>
-      <aside className="order-summary"><h2>Your add-ons</h2>{selected.map((book) => <div className="summary-line with-cover" key={book.slug}><span className="summary-cover"><Cover src={book.cover} title={book.title} sizes="40px" /></span><span>{book.title}</span><span>{book.saleable && book.price > 0 ? rupees(book.price) : "Not yet on sale"}</span></div>)}
+      <aside className="order-summary"><h2>Your add-ons</h2>{selected.map((book) => <div className="summary-line with-cover" key={book.slug}><span className="summary-cover"><Cover src={book.cover} title={book.title} sizes="40px" /></span><span>{book.title}</span><span>{book.saleable && book.price > 0 ? rupees(book.price) : "Coming soon"}</span></div>)}
         <PricingSummary pricing={pricing} coupon={coupon} setCoupon={setCoupon} fallback={totalLabel} />
         <p className="small muted mt-4">Prices and availability are checked again before payment. <Link href="/delivery-policy" className="underline">Delivery details</Link></p>
         <Link className="text-link mt-4" href={initialSlug ? `/products/${encodeURIComponent(initialSlug)}` : "/cart"}>Review selection <ArrowRight size={16} aria-hidden="true" /></Link>

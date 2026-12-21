@@ -66,10 +66,10 @@ export default function StoreHeader({ name, nav, announcement, previews = {} }: 
       <SearchBox />
       <nav className="header-icons" aria-label="Your account">
         <Link href="/library" aria-label="Your account and library"><UserRound size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Account</span></Link>
-        <Link href="/wishlist" aria-label={`Wishlist, ${wishlist.slugs.length} ${wishlist.slugs.length === 1 ? "book" : "books"}`}><Heart size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Wishlist</span>{wishlist.slugs.length > 0 && <span className="count-badge">{wishlist.slugs.length}</span>}</Link>
-        <Link href="/cart" id="bag-target" aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`}
+        <Link href="/wishlist" aria-label={`Wishlist, ${wishlist.slugs.length} ${wishlist.slugs.length === 1 ? "add-on" : "add-ons"}`}><Heart size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Wishlist</span>{wishlist.slugs.length > 0 && <span className="count-badge">{wishlist.slugs.length}</span>}</Link>
+        <Link href="/cart" id="bag-target" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
           onClick={(e) => { if (openDrawer) { e.preventDefault(); openDrawer(); } }}>
-          <ShoppingBag size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Bag</span>
+          <ShoppingBag size={21} strokeWidth={1.8} aria-hidden="true" /><span className="icon-label">Cart</span>
           {count > 0 && <motion.span key={count} className="count-badge" initial={false} animate={{ scale: reduced ? 1 : [1, 1.3, 1] }} transition={{ duration: .3 }}>{count}</motion.span>}
         </Link>
       </nav>
