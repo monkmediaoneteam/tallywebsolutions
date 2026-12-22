@@ -3,10 +3,11 @@ import type { ContentModule } from "./content";
 import type { Category } from "./store-data";
 import { contentUrl, publicModules } from "@/components/content-data";
 import { newestFirst } from "./listing";
+import { parseProductRows, rowBooks } from "./product-rows";
 import { mergeSections, sectionKeyOf, type BannerSection, type Position } from "./banner-sections";
 
 export type HomeInput = { books: PublicBook[]; categories: Category[]; modules: ContentModule[]; bestsellers: string[];
-  authors: { id: string; name: string; photo_url: string | null }[]; now: Date };
+  authors: { id: string; name: string; photo_url: string | null }[]; now: Date; rowChoices?: unknown };
 export type Banner = { id: string; title: string; body: string | null; subtitle: string | null; image: string | null; mobileImage: string | null; href: string | null; label: string | null; theme: string; placement: string; fit: "cover" | "contain" | null; focus: string | null };
 export type Promo = { id: string; title: string; href: string | null; image: string | null; theme: string; size: "large" | "small"; books: PublicBook[] };
 type RailKey = "trending" | "bestsellers" | "new" | "offers" | "soon";
@@ -32,7 +33,8 @@ export function bannerSections(modules: ContentModule[], now: Date = new Date())
 }
 export const sectionsAt = (placed: PlacedSection[], position: Position) => placed.filter((p) => p.section.position === position);
 
-export function buildHome({ books, categories, modules, bestsellers, authors, now }: HomeInput) {
+export function buildHome({ books, categories, modules, bestsellers, authors, now, rowChoices }: HomeInput) {
+  const choice = parseProductRows(rowChoices);
   const live = publicModules(modules, now);
   const sections = bannerSections(modules, now);
   const promos: Promo[] = live.filter((m) => m.type === "promo").map((m) => {
@@ -42,17 +44,19 @@ export function buildHome({ books, categories, modules, bestsellers, authors, no
       books: size === "large" && category ? books.filter((b) => b.category_slug === category && b.saleable).slice(0, 2) : [] };
   });
   const bySlug = new Map(books.map((b) => [b.slug, b]));
-  const rails: { key: RailKey; title: string; tagline: string; href: string; books: PublicBook[] }[] = [
-    { key: "trending" as const, title: "Trending", tagline: "Our picks right now", href: "/search?list=trending",
-      books: books.filter((b) => b.trending).slice(0, 12) },
-    { key: "bestsellers" as const, title: "Bestsellers", tagline: "Most bought this season", href: "/search?list=bestsellers",
-      books: bestsellers.flatMap((slug) => bySlug.get(slug) ?? []).slice(0, 12) },
-    { key: "new" as const, title: "New arrivals", tagline: "Fresh additions", href: "/search?list=new",
-      books: newestFirst(books).slice(0, 12) },
-    { key: "offers" as const, title: "On offer", tagline: "Lower prices, for a while", href: "/search?offer=1",
-      books: books.filter((b) => b.onSale && b.saleable).sort((a, b) => b.saving - a.saving).slice(0, 12) },
-    { key: "soon" as const, title: "Coming soon", tagline: "Wishlist now, get it first", href: "/search?list=soon",
-      books: books.filter((b) => b.comingSoon).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))).slice(0, 12) },
+  // Each row is Automatic or Hand-picked (Admin > Bundles > Homepage product rows). A hand-picked row shows even with one product.
+  const pick = (key: RailKey, auto: PublicBook[], fits?: (b: PublicBook) => boolean) => rowBooks(key, choice[key], books, auto, fits).slice(0, 12);
+  const rails: { key: RailKey; title: string; tagline: string; href: string; books: PublicBook[]; picked: boolean }[] = [
+    { key: "trending" as const, title: choice.trending.title, tagline: choice.trending.tagline, href: "/search?list=trending",
+      books: pick("trending", []), picked: true },
+    { key: "bestsellers" as const, title: choice.bestsellers.title, tagline: choice.bestsellers.tagline, href: "/search?list=bestsellers",
+      books: pick("bestsellers", bestsellers.flatMap((slug) => bySlug.get(slug) ?? []), (b) => !b.comingSoon), picked: choice.bestsellers.mode === "picked" },
+    { key: "new" as const, title: choice.new.title, tagline: choice.new.tagline, href: "/search?list=new",
+      books: pick("new", newestFirst(books), (b) => !b.comingSoon), picked: choice.new.mode === "picked" },
+    { key: "offers" as const, title: choice.offers.title, tagline: choice.offers.tagline, href: "/search?list=offers",
+      books: pick("offers", books.filter((b) => b.onSale && b.saleable).sort((a, b) => b.saving - a.saving), (b) => b.onSale && b.saleable), picked: choice.offers.mode === "picked" },
+    { key: "soon" as const, title: choice.soon.title, tagline: choice.soon.tagline, href: "/search?list=soon",
+      books: pick("soon", books.filter((b) => b.comingSoon).sort((a, b) => String(a.release_date).localeCompare(String(b.release_date))), (b) => b.comingSoon), picked: choice.soon.mode === "picked" },
   ].filter((rail) => rail.books.length > 0);
   const inCategory = (slug: string) => books.filter((b) => b.category_slug === slug);
   const genreModule = live.find((m) => m.type === "genre-switcher");

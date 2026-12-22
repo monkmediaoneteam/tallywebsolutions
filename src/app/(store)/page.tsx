@@ -27,7 +27,7 @@ const num = (v: unknown, fallback: number) => (typeof v === "number" ? v : fallb
 export default async function Home() {
   const now = new Date();
   const [books, categories, content, bestsellers, authors, saved] = await Promise.all([getStoreBooks(now), getCategories(), getPublicContent(), bestsellerSlugs(), getPublishedAuthors(), getSiteSettings()]);
-  const home = buildHome({ books, categories, modules: content.modules, bestsellers, authors, now });
+  const home = buildHome({ books, categories, modules: content.modules, bestsellers, authors, now, rowChoices: saved.product_rows });
   const layout = resolveLayout(saved.home_layout);
   const enabled = flag("COMMERCE_ENABLED");
   const covers = [...(home.rails.find((r) => r.key === "bestsellers")?.books ?? []), ...books]

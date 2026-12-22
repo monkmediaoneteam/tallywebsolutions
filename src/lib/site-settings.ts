@@ -2,7 +2,7 @@ import { cache } from "react";
 import { sql } from "./db";
 import { parseGstConfig, type GstConfig } from "./gst";
 
-export type SettingKey = "home_layout" | "theme" | "gst";
+export type SettingKey = "home_layout" | "theme" | "gst" | "product_rows";
 type Rows = { key: string; value: unknown }[];
 
 export const isMissingTable = (error: unknown) => !!error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "42P01";
@@ -11,7 +11,7 @@ export const isMissingTable = (error: unknown) => !!error && typeof error === "o
 // means "no saved settings": the storefront then uses its defaults and never breaks.
 export const getSiteSettings = cache(async (): Promise<Partial<Record<SettingKey, unknown>>> => {
   try {
-    const rows = await sql`select key, value from site_settings where key in ('home_layout', 'theme', 'gst')` as Rows;
+    const rows = await sql`select key, value from site_settings where key in ('home_layout', 'theme', 'gst', 'product_rows')` as Rows;
     return Object.fromEntries(rows.map((r) => [r.key, r.value]));
   } catch (error) {
     if (!isMissingTable(error)) console.error("[site-settings] read failed", error instanceof Error ? error.message : error);

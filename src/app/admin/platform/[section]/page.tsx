@@ -15,13 +15,18 @@ import TitleAndSlug from "../TitleAndSlug";
 import RichTextField from "../RichTextField";
 import ImageField from "@/components/ImageField";
 import { STORE } from "@/lib/store";
+import { ProductRowEditor, ProductRowList } from "../ProductRows";
+import { ROWS, isRowKey, parseProductRows } from "@/lib/product-rows";
+import { readSiteSetting } from "@/lib/site-settings";
+import { bestsellerSlugs, getStoreBooks } from "@/lib/store-data";
+import { listBooks } from "@/lib/listing";
 
-export default async function ContentPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ type?: string; saved?: string; packs?: string; missing?: string; edit?: string; new?: string; q?: string; page?: string }> }) {
+export default async function ContentPage({ params, searchParams }: { params: Promise<{ section: string }>; searchParams: Promise<{ type?: string; saved?: string; packs?: string; missing?: string; edit?: string; new?: string; q?: string; page?: string; row?: string; error?: string }> }) {
   if (!(await isAdmin())) redirect("/admin/login");
   const { section } = await params;
   if (!contentSections.includes(section as ContentSection)) notFound();
   const selected = section as ContentSection;
-  const { type, saved, packs, missing, edit, new: isNew, q: search = "", page = "1" } = await searchParams;
+  const { type, saved, packs, missing, edit, new: isNew, q: search = "", page = "1", row, error } = await searchParams;
   // Every bundle has its own product row (its price rules live there); older bundles and the starter ones get theirs here.
   if (selected === "collections") await ensureBundleRows();
   const anchors = new Map((selected === "collections" ? await sql`select slug, facts from books where coalesce(facts->>'_bundle_of', facts->>'_pack_of') is not null` as { slug: string; facts: Record<string, string> }[] : []).map((p) => [p.slug, p.facts]));
@@ -37,6 +42,11 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
   if (selected === "collections") {
     const editing = edit ? records.find((r) => String(r.slug) === edit) : undefined;
     const saved_ = saved && <p className="mb-6 rounded-2 border border-brand/30 bg-brand/5 px-4 py-3 text-[15px] text-brand" role="status">Saved. The store is updated.</p>;
+    // The homepage product rows, as the store builds them right now.
+    const rowSetting = (await readSiteSetting("product_rows")).value, rowChoices = parseProductRows(rowSetting);
+    const [storeBooks, popularity] = await Promise.all([getStoreBooks(), bestsellerSlugs(90, 200)]);
+    const rowShown = Object.fromEntries(ROWS.map((r) => [r.key, listBooks(storeBooks, r.key, popularity, rowSetting).map(({ title, slug }) => ({ title, slug }))])) as Parameters<typeof ProductRowList>[0]["shown"];
+    if (isRowKey(row)) return <ProductRowEditor row={row} rows={rowChoices} books={books} shown={rowShown} saved={saved} error={error} />;
     // One bundle's form is its own screen, so the list stays short however many bundles there are.
     if (isNew === "1" || edit) return <section>
       <Link href="/admin/platform/collections" className="mb-5 inline-flex items-center gap-2 text-sm text-ink-soft hover:text-ink"><ArrowLeft size={16} aria-hidden />All bundles</Link>
@@ -94,6 +104,7 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
         <span className="text-ink-soft">Page {current} of {pages} · {matches.length} bundles</span>
         {current < pages ? <Link className="btn btn-ghost" href={href(current + 1)}>Next</Link> : <span />}
       </nav>}
+      <ProductRowList rows={rowChoices} shown={rowShown} />
       <form method="post" action="/api/admin/platform/starter-packs" className="mt-8 flex flex-wrap items-center gap-4 rounded-2 border border-line bg-bg-2 p-4">
         <div className="min-w-0 flex-[1_1_240px] text-sm"><p className="font-medium">Starter bundles</p>
           <p className="text-ink-soft">Creates the five bundles and the complete one from your products, matched by name, at {STORE.packDiscountPercent}% off. Existing bundles are not changed. Open any bundle to change its TDLs, words, image and price.</p></div>

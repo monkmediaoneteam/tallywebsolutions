@@ -147,6 +147,9 @@
 .admin-metis .am-product-filter { display: flex; flex: 1 1 420px; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .admin-metis .am-product-filter > input[type="search"] { flex: 1 1 220px; width: auto; max-width: 380px; }
 
+/* A row left Automatic has no products to choose. */
+.admin-metis form:has(input[name="mode"][value="auto"]:checked) .am-row-picker { display: none; }
+
 /* Sentence case everywhere in the admin. */
 .admin-metis .uppercase:not(input) { text-transform: none; letter-spacing: normal; }
 
