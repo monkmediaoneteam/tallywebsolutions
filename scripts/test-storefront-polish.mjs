@@ -49,7 +49,7 @@ assert.match(renderCard({ offers: ['Launch offer'] }), /Launch offer/, 'offer ba
 assert.match(renderCard({ saleable: true, onSale: true, regular: 20000, saving: 10000 }), /50% off/, 'discount badge remains');
 const Price = load('src/components/Price.tsx').default;
 assert.match(renderToStaticMarkup(React.createElement(Price, { book, size: 'page' })), /Coming soon/, 'detail availability remains');
-assert.match(read('src/lib/home.ts'), /title: "Coming soon"/, 'legitimate rail heading remains');
+assert.match(read('src/lib/product-rows.ts'), /title: "Coming soon"/, 'legitimate rail heading remains');
 
 // Exercise handlers with controlled hooks: selected state, focus, wrap, prevent scrolling.
 let state = 0, focus = -1;

@@ -6,11 +6,11 @@ import { facets, filterBooks, listBooks, listingHref, paginate, type ListingPara
 
 const SORT_LABELS: [ListingParams["sort"], string][] = [["", "Relevance"], ["popularity", "Popularity"], ["newest", "Newest"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["title", "Title"]];
 
-export default function Listing({ base, title, intro, banner, promo, books: everything, params, categories, children, family, popularity, enabled }: {
+export default function Listing({ base, title, intro, banner, promo, books: everything, params, categories, children, family, popularity, rowChoices, enabled }: {
   base: string; title: string; intro?: string | null; banner?: { colour: string | null; image: string | null } | null; books: PublicBook[]; params: ListingParams;
-  categories: { slug: string; name: string }[]; children?: React.ReactNode; promo?: React.ReactNode; family?: string[]; popularity?: string[]; enabled: boolean;
+  categories: { slug: string; name: string }[]; children?: React.ReactNode; promo?: React.ReactNode; family?: string[]; popularity?: string[]; rowChoices?: unknown; enabled: boolean;
 }) {
-  const books = listBooks(everything, params.list, popularity);
+  const books = listBooks(everything, params.list, popularity, rowChoices);
   const results = filterBooks(books, params, { categoryFamily: family, popularity });
   const page = paginate(results, params.page);
   const groups = facets(books, params, categories, { categoryFamily: family });

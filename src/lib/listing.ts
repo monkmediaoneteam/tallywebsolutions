@@ -1,7 +1,8 @@
 import { normaliseFileType } from "@/lib/file-types";
 import type { PublicBook } from "@/components/book-data";
+import { parseProductRows, rowBooks } from "./product-rows";
 
-export type ListKey = "trending" | "bestsellers" | "new" | "soon";
+export type ListKey = "trending" | "bestsellers" | "new" | "offers" | "soon";
 export type ListingParams = { q: string; category: string; author: string; language: string; format: string;
   price: "" | "0-199" | "0-499" | "200-499" | "500-999" | "1000+"; offer: boolean; list: "" | ListKey; sort: "" | "newest" | "popularity" | "price-asc" | "price-desc" | "title"; page: number };
 export type Facet = { key: "category" | "author" | "language" | "format" | "price" | "offer"; title: string; options: { value: string; label: string; count: number; active: boolean }[] };
@@ -13,7 +14,7 @@ const FACET_BANDS: (keyof typeof BANDS)[] = ["0-199", "200-499", "500-999", "100
 const SORTS = ["", "newest", "popularity", "price-asc", "price-desc", "title"] as const;
 const KEYS = ["q", "category", "author", "language", "format", "price", "offer", "list", "sort", "page"] as const;
 // The homepage rows that have their own page. The menu, quick links and older links use ?sort=new, ?sort=popular and ?sort=soon for them.
-export const LIST_TITLES: Record<ListKey, string> = { trending: "Trending", bestsellers: "Bestsellers", new: "New arrivals", soon: "Coming soon" };
+export const LIST_TITLES: Record<ListKey, string> = { trending: "Trending", bestsellers: "Bestsellers", new: "New arrivals", offers: "On offer", soon: "Coming soon" };
 const LIST_LINKS: Record<string, ListKey> = { new: "new", popular: "bestsellers", soon: "soon" };
 const NEW_LIMIT = 24;
 
@@ -36,12 +37,15 @@ export const newestFirst = (books: PublicBook[]) => books.filter((b) => !b.comin
   .sort((a, b) => String(b.release_date ?? "").localeCompare(String(a.release_date ?? "")) || (b.year ?? 0) - (a.year ?? 0));
 
 /** Only the products that belong on a row's own page, in the row's order: bought recently, the newest, or not on sale yet. */
-export function listBooks(books: PublicBook[], list: ListingParams["list"], popularity: string[] = []): PublicBook[] {
-  if (list === "trending") return books.filter((b) => b.trending);
-  if (list === "soon") return books.filter((b) => b.comingSoon);
-  if (list === "new") return newestFirst(books).slice(0, NEW_LIMIT);
-  if (list === "bestsellers") { const bySlug = new Map(books.map((b) => [b.slug, b])); return popularity.flatMap((s) => bySlug.get(s) ?? []); }
-  return books;
+export function listBooks(books: PublicBook[], list: ListingParams["list"], popularity: string[] = [], rowChoices?: unknown): PublicBook[] {
+  if (!list) return books;
+  const choice = parseProductRows(rowChoices)[list];
+  if (list === "trending") return rowBooks(list, choice, books, []);
+  if (list === "soon") return rowBooks(list, choice, books, books.filter((b) => b.comingSoon), (b) => b.comingSoon);
+  if (list === "offers") return rowBooks(list, choice, books, books.filter((b) => b.onSale && b.saleable).sort((a, b) => b.saving - a.saving), (b) => b.onSale && b.saleable);
+  if (list === "new") return rowBooks(list, choice, books, newestFirst(books).slice(0, NEW_LIMIT), (b) => !b.comingSoon);
+  const bySlug = new Map(books.map((b) => [b.slug, b]));
+  return rowBooks(list, choice, books, popularity.flatMap((s) => bySlug.get(s) ?? []), (b) => !b.comingSoon);
 }
 
 type Opts = { categoryFamily?: string[]; popularity?: string[] };
