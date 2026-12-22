@@ -14,7 +14,7 @@ export type PublicBook = Pick<ReadingBook,
   "slug" | "title" | "subtitle" | "description" | "authorship" | "cover" |
   "price_inr" | "file_format" | "pages" | "year" | "subject" | "language" | "edition" | "author_slug" | "isbn"
 > & { highlights: string[]; saleable: boolean; saveable: boolean; category_slug: string | null; release_date: string | null;
-  price: number; regular: number; onSale: boolean; saving: number; comingSoon: boolean; hidePrice: boolean;
+  price: number; regular: number; onSale: boolean; saving: number; comingSoon: boolean; hidePrice: boolean; trending: boolean;
   /** A pack of add-ons sold as one product; counted apart from single add-ons in listings. */
   bundle: boolean;
   /** This product's own GST %, or null for the store rate. */
@@ -38,5 +38,5 @@ export function publicBook(book: ReadingBook, now: Date = new Date()): PublicBoo
     saleable: isSaleable(book), saveable: visibleBook(book),
     category_slug: book.category_slug ?? null, release_date: release,
     // A product set to hide its price until it is on sale sends no price to the storefront at all.
-    ...(!isSaleable(book) && book.facts?._hide_price === "true" ? { price: 0, regular: 0, onSale: false, saving: 0, price_inr: 0 } : currentPrice(book, now)), comingSoon: !isSaleable(book) && !isBundle(book), hidePrice: !isSaleable(book) && book.facts?._hide_price === "true", bundle: isBundle(book), gstRate: productGstRate(book.facts), offers: [] };
+    ...(!isSaleable(book) && book.facts?._hide_price === "true" ? { price: 0, regular: 0, onSale: false, saving: 0, price_inr: 0 } : currentPrice(book, now)), comingSoon: !isSaleable(book) && !isBundle(book), hidePrice: !isSaleable(book) && book.facts?._hide_price === "true", trending: book.facts?._trending === "true", bundle: isBundle(book), gstRate: productGstRate(book.facts), offers: [] };
 }

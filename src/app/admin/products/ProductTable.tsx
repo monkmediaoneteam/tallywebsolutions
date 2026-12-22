@@ -19,10 +19,13 @@ export type ProductRow = {
   status: ProductStatus;
   added: string | null; // ISO dates from the admin history; null when it was never recorded
   changed: string | null;
+  trending: boolean;
   editable: boolean; // developer submissions are changed through their own page, not bulk actions
 };
 
-type Pending = { op: StatusChoice | "delete"; slugs: string[] };
+type Pending = { op: StatusChoice | "delete" | "trending-add" | "trending-remove"; slugs: string[] };
+const TREND = { "trending-add": "Add to Trending", "trending-remove": "Remove from Trending" } as const;
+const isTrend = (op: Pending["op"]): op is keyof typeof TREND => op in TREND;
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -69,7 +72,7 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
     <PhoneList label="Products">{rows.map((r) => {
       const edit = `/admin/products/${encodeURIComponent(r.slug)}`, on = selected.has(r.slug);
       const text = <>
-        <p className="am-row-meta"><StatusBadge status={r.status} />
+        <p className="am-row-meta"><StatusBadge status={r.status} />{r.trending && <span className="am-pill brand">Trending</span>}
           <span className="font-medium text-ink">{r.salePrice ? <>{short(r.salePrice)} <s className="font-normal text-ink-soft">{short(r.price)}</s></> : r.price > 0 ? short(r.price) : <span className="font-normal text-ink-soft">No price</span>}</span>
           {r.added && <span>{shortDay(r.added)}</span>}</p></>;
       return <li key={r.slug} className={on ? "on" : undefined}>
@@ -77,12 +80,13 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
         <AdminThumb cover={r.cover} format={r.format} />
         <div className="am-row-text">{picking ? <label htmlFor={`pick-${r.slug}`} className="am-row-title">{r.title}</label> : <a href={edit} className="am-row-title">{r.title}</a>}{text}</div>
         {!picking && <RowMenu name={r.title} actions={[{ label: "Edit", icon: "edit", href: edit }, { label: "View in store", icon: "open", href: `/products/${encodeURIComponent(r.slug)}`, newTab: true },
-          ...(r.editable ? [...STATUS_CHOICES.filter((c) => c.value !== r.status).map((c) => ({ label: `Set to ${PRODUCT_STATUSES[c.value]}`, icon: c.value === "hidden" ? "hide" : "show", run: () => setPending({ op: c.value, slugs: [r.slug] }) })),
+          ...(r.editable ? [{ label: r.trending ? "Remove from Trending" : "Add to Trending", icon: "trend", run: () => setPending({ op: r.trending ? "trending-remove" : "trending-add", slugs: [r.slug] }) }, ...STATUS_CHOICES.filter((c) => c.value !== r.status).map((c) => ({ label: `Set to ${PRODUCT_STATUSES[c.value]}`, icon: c.value === "hidden" ? "hide" : "show", run: () => setPending({ op: c.value, slugs: [r.slug] }) })),
             { label: "Delete", icon: "delete", danger: true, run: () => setPending({ op: "delete", slugs: [r.slug] }) }] : [])]} />}
       </li>;
     })}</PhoneList>
     {picking && count > 0 && <div className="am-bulk"><span>Set {count} to</span>
       <div>{STATUS_CHOICES.map((c) => <button key={c.value} type="button" className="btn" onClick={() => setPending({ op: c.value, slugs: chosen })}>{PRODUCT_STATUSES[c.value]}</button>)}
+        <button type="button" className="btn" onClick={() => setPending({ op: "trending-add", slugs: chosen })}>Trending</button>
         <button type="button" className="btn btn-danger" aria-label="Delete the selected products" onClick={() => setPending({ op: "delete", slugs: chosen })}><Trash2 size={17} aria-hidden="true" /></button></div></div>}
 
     <div className={`am-desk flex min-h-12 flex-wrap items-center gap-2 border-b border-line px-4 py-2 ${count ? "bg-brand/5" : ""}`} aria-live="polite">
@@ -90,6 +94,8 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
         <span className="mr-auto text-sm font-medium">{count} selected</span>
         <span className="text-sm text-ink-soft">Set to</span>
         {STATUS_CHOICES.map((c) => <button key={c.value} type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: c.value, slugs: chosen })}>{PRODUCT_STATUSES[c.value]}</button>)}
+        <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: "trending-add", slugs: chosen })}>Add to Trending</button>
+        <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm" onClick={() => setPending({ op: "trending-remove", slugs: chosen })}>Remove from Trending</button>
         <button type="button" className="btn btn-ghost min-h-9 px-3 py-1.5 text-sm text-danger" onClick={() => setPending({ op: "delete", slugs: chosen })}><Trash2 size={15} aria-hidden="true" />Delete</button>
         <button type="button" className="px-2 text-sm text-ink-soft underline" onClick={() => setSelected(new Set())}>Clear</button>
       </> : <span className="text-sm text-ink-soft">Select products to change their status or delete them together.</span>}
@@ -133,7 +139,7 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
               </td>
               <td className="p-3">{r.category ?? <span className="text-ink-soft">—</span>}</td>
               <td className="p-3">{r.format}</td>
-              <td className="p-3"><StatusBadge status={r.status} /></td>
+              <td className="p-3"><StatusBadge status={r.status} />{r.trending && <span className="am-pill brand ml-1">Trending</span>}</td>
               <td className="whitespace-nowrap p-3">{r.added ? day(r.added) : <span className="text-ink-soft" title="Added before dates were recorded">—</span>}</td>
               <td className="p-3 text-right tabular-nums">{r.orders}</td>
               <td className="p-3 text-right tabular-nums">
@@ -160,9 +166,9 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
         <input type="hidden" name="back" value={query} />
         {pending.slugs.map((slug) => <input key={slug} type="hidden" name="slugs" value={slug} />)}
         <h2 id="bulk-title" className="text-lg font-semibold">
-          {pending.op === "delete" ? `Delete ${confirmText}?` : `Set ${confirmText} to ${PRODUCT_STATUSES[pending.op]}?`}
+          {isTrend(pending.op) ? `${TREND[pending.op]}: ${confirmText}?` : pending.op === "delete" ? `Delete ${confirmText}?` : `Set ${confirmText} to ${PRODUCT_STATUSES[pending.op]}?`}
         </h2>
-        <p className="text-sm text-ink-soft">{pending.op === "delete"
+        <p className="text-sm text-ink-soft">{isTrend(pending.op) ? (pending.op === "trending-add" ? "They show in the Trending row on the homepage. Hidden products stay hidden." : "They leave the Trending row; nothing else changes.") : pending.op === "delete"
           ? "This cannot be undone. Products with orders or wishlists are kept; set those to Hidden instead."
           : `${STATUS_CHOICES.find((c) => c.value === pending.op)?.hint}${pending.op === "on-sale" ? " A product without a price or file is left as it is." : ""}`}</p>
         {pending.op === "delete" && <label className="flex items-start gap-2 text-[15px]">
@@ -170,7 +176,7 @@ export default function ProductTable({ rows, query = "" }: { rows: ProductRow[];
         <div className="flex justify-end gap-2">
           <button type="button" className="btn btn-ghost" onClick={() => setPending(null)}>Cancel</button>
           <button type="submit" className="btn btn-primary" style={pending.op === "delete" ? { background: "var(--color-danger)" } : undefined}>
-            {pending.op === "delete" ? "Delete" : `Set to ${PRODUCT_STATUSES[pending.op]}`}</button>
+            {isTrend(pending.op) ? TREND[pending.op] : pending.op === "delete" ? "Delete" : `Set to ${PRODUCT_STATUSES[pending.op]}`}</button>
         </div>
       </form>}
     </dialog>

@@ -32,6 +32,8 @@ export default function ProductForm({ book, categories, gst }: { book: Book; cat
       <label className="text-sm">Price while Coming soon<select name="soon_price" className={input} defaultValue={book.facts?._hide_price === "true" ? "hide" : "show"}>
         <option value="show">Show the price</option><option value="hide">Hide the price</option></select>
         <span className="mt-1 block text-xs text-ink-soft">The price always shows once the product is On sale.</span></label>
+      <label className="flex items-start gap-3 rounded-2 border border-line p-3 text-sm sm:col-span-2"><input type="checkbox" name="trending" defaultChecked={book.facts?._trending === "true"} className="mt-0.5 h-5 w-5 shrink-0 accent-[color:var(--color-brand)]" />
+        <span><span className="font-medium">Trending</span><span className="block text-xs text-ink-soft">Shows it in the Trending row on the homepage and on its See all page. Works with On sale or Coming soon; a Hidden product stays hidden.</span></span></label>
       <label className="text-sm sm:col-span-2">Short description<textarea name="description" rows={3} className={input} defaultValue={book.description ?? ""} /></label>
       <label className="text-sm sm:col-span-2">About the product<textarea name="long_description" rows={6} className={input} defaultValue={book.long_description ?? ""} /></label>
       <label className="text-sm">Features (one per line)<textarea name="highlights" rows={5} className={input} placeholder={"Shows GSTIN party name on vouchers\nWorks in TallyPrime 4 and later"} defaultValue={(book.highlights || []).join("\n")} /></label>
