@@ -9,16 +9,48 @@ const missing = (error: unknown) => /relation "(?:offers|offer_redemptions|conte
 // single products, so this one is ignored wherever it still exists (it can be archived in Admin > Offers).
 export const LEFTOVER_PACK_OFFER = "starter-packs-5-percent";
 
-/** Active offers that have not ended, with their paid redemption count. */
+export const EXCLUSIVE_COUPON_CODE = "XMAS15";
+
+export const XMAS15_OFFER: Offer = {
+  id: "xmas15",
+  name: "Christmas Special Offer",
+  kind: "percent",
+  scope: "order",
+  targets: [],
+  value: 15,
+  cap: null,
+  buy_qty: null,
+  get_qty: null,
+  get_percent: null,
+  bundle_qty: null,
+  bundle_price: null,
+  min_items: 0,
+  min_subtotal: 0,
+  code: EXCLUSIVE_COUPON_CODE,
+  combinable: false,
+  first_order_only: false,
+  usage_limit: null,
+  per_customer_limit: null,
+  priority: 0,
+  starts_at: null,
+  ends_at: null,
+  status: "active",
+  uses: 0,
+  created_at: "2026-01-01T00:00:00.000Z",
+};
+
+/** Active offers that have not ended, with their paid redemption count. Only XMAS15 is valid as a coupon code. */
 export async function loadOffers(): Promise<Offer[]> {
+  let dbOffers: Offer[] = [];
   try {
-    return await sql`select o.id,o.name,o.kind,o.scope,o.targets,o.value,o.cap,o.buy_qty,o.get_qty,o.get_percent,o.bundle_qty,o.bundle_price,
+    dbOffers = await sql`select o.id,o.name,o.kind,o.scope,o.targets,o.value,o.cap,o.buy_qty,o.get_qty,o.get_percent,o.bundle_qty,o.bundle_price,
         o.min_items,o.min_subtotal,o.code,o.combinable,o.first_order_only,o.usage_limit,o.per_customer_limit,o.priority,o.status,
         to_json(o.starts_at)#>>'{}' as starts_at, to_json(o.ends_at)#>>'{}' as ends_at, to_json(o.created_at)#>>'{}' as created_at,
         (select count(*)::int from offer_redemptions r where r.offer_id = o.id) as uses
       from offers o where o.status = 'active' and (o.ends_at is null or o.ends_at > now())
         and o.id <> ${LEFTOVER_PACK_OFFER}` as Offer[];
-  } catch (error) { if (missing(error)) return []; throw error; }
+  } catch (error) { if (!missing(error)) throw error; }
+  return [...dbOffers.filter((o) => !o.code), XMAS15_OFFER];
 }
 
 export type CartLineContext = { categories: { slug: string; parent_slug: string | null }[]; collections: { slug: string; book_slugs: string[] }[] };
