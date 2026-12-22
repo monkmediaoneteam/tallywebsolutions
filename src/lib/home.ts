@@ -9,7 +9,7 @@ export type HomeInput = { books: PublicBook[]; categories: Category[]; modules: 
   authors: { id: string; name: string; photo_url: string | null }[]; now: Date };
 export type Banner = { id: string; title: string; body: string | null; subtitle: string | null; image: string | null; mobileImage: string | null; href: string | null; label: string | null; theme: string; placement: string; fit: "cover" | "contain" | null; focus: string | null };
 export type Promo = { id: string; title: string; href: string | null; image: string | null; theme: string; size: "large" | "small"; books: PublicBook[] };
-type RailKey = "bestsellers" | "new" | "offers" | "soon";
+type RailKey = "trending" | "bestsellers" | "new" | "offers" | "soon";
 export type Home = ReturnType<typeof buildHome>;
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 
@@ -43,6 +43,8 @@ export function buildHome({ books, categories, modules, bestsellers, authors, no
   });
   const bySlug = new Map(books.map((b) => [b.slug, b]));
   const rails: { key: RailKey; title: string; tagline: string; href: string; books: PublicBook[] }[] = [
+    { key: "trending" as const, title: "Trending", tagline: "Our picks right now", href: "/search?list=trending",
+      books: books.filter((b) => b.trending).slice(0, 12) },
     { key: "bestsellers" as const, title: "Bestsellers", tagline: "Most bought this season", href: "/search?list=bestsellers",
       books: bestsellers.flatMap((slug) => bySlug.get(slug) ?? []).slice(0, 12) },
     { key: "new" as const, title: "New arrivals", tagline: "Fresh additions", href: "/search?list=new",

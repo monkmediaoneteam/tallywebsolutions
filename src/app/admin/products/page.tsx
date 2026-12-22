@@ -29,6 +29,7 @@ export default async function AdminProducts({
   const sort = (Object.hasOwn(PRODUCT_SORTS, sortParam) ? sortParam : "") as ProductSort;
   // not-on-sale is the older name of the Coming soon filter, kept so saved links still work.
   const wanted = status === "not-on-sale" ? "coming-soon" : status;
+  const trendingOnly = wanted === "trending";
   const filter = (Object.hasOwn(PRODUCT_STATUSES, wanted) ? wanted : "") as ProductStatus | "";
   const [rows, categories, sold, history] = await Promise.all([
     sql`select * from books where coalesce(facts->>'_bundle_of', facts->>'_pack_of', '') = '' order by sort, title`,
@@ -50,11 +51,11 @@ export default async function AdminProducts({
       slug: b.slug, title: b.title, cover: resolveProductCover(b.cover, b.title, b.slug), category: categoryName.get(b.category_slug ?? "") ?? null,
       format: b.file_format ?? "PDF", price: b.price_inr, salePrice: price.onSale ? price.price : null,
       orders: orders.get(b.slug) ?? 0, status: productStatus(b), editable: !b.third_party,
-      added: dates.get(b.slug)?.added ?? null, changed: dates.get(b.slug)?.changed ?? null,
+      added: dates.get(b.slug)?.added ?? null, trending: b.facts?._trending === "true", changed: dates.get(b.slug)?.changed ?? null,
     };
   });
   const counts = Object.fromEntries(Object.keys(PRODUCT_STATUSES).map((key) => [key, all.filter((r) => r.status === key).length])) as Record<ProductStatus, number>;
-  const matches = sortProducts(all.filter((r) => (!filter || r.status === filter)
+  const matches = sortProducts(all.filter((r) => (trendingOnly ? r.trending : !filter || r.status === filter)
     && (!needle || [r.title, r.slug, r.category ?? ""].some((v) => v.toLowerCase().includes(needle)))), sort);
 
   const pages = Math.max(1, Math.ceil(matches.length / PAGE));
@@ -63,7 +64,7 @@ export default async function AdminProducts({
   const href = (next: { status?: string; page?: number }) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
-    const s = next.status ?? filter;
+    const s = next.status ?? (trendingOnly ? "trending" : filter);
     if (s) params.set("status", s);
     if (sort) params.set("sort", sort);
     if (next.page && next.page > 1) params.set("page", String(next.page));
@@ -80,17 +81,18 @@ export default async function AdminProducts({
       <div className="overflow-hidden rounded-xl border border-line bg-white">
         <div className="am-toolbar">
           <form method="get" className="am-product-filter" role="search">
-            {filter && <input type="hidden" name="status" value={filter} />}
+            {(filter || trendingOnly) && <input type="hidden" name="status" value={trendingOnly ? "trending" : filter} />}
             <label className="sr-only" htmlFor="admin-product-search">Search products</label>
             <input id="admin-product-search" name="q" type="search" defaultValue={q} placeholder="Search name or category" className="field-input" />
             <button className="btn" type="submit">Search</button>
             <SortSelect key={sort} value={sort} />
-            {(q || filter || sort) && <a className="btn" href="/admin/products">Clear</a>}
+            {(q || filter || trendingOnly || sort) && <a className="btn" href="/admin/products">Clear</a>}
           </form>
           <nav aria-label="Filter by status" className="am-chips">
             {([["", "All", all.length], ...Object.entries(PRODUCT_STATUSES).map(([key, label]) => [key, label, counts[key as ProductStatus]])] as [string, string, number][])
               .filter(([key, , n]) => !key || n > 0 || key === filter).map(([key, label, n]) =>
-                <a key={key || "all"} href={href({ status: key, page: 1 })} aria-current={filter === key ? "page" : undefined}>{label} <span>{n}</span></a>)}
+                <a key={key || "all"} href={href({ status: key, page: 1 })} aria-current={!trendingOnly && filter === key ? "page" : undefined}>{label} <span>{n}</span></a>)}
+            <a href={href({ status: "trending", page: 1 })} aria-current={trendingOnly ? "page" : undefined}>Trending <span>{all.filter((r) => r.trending).length}</span></a>
           </nav>
         </div>
 

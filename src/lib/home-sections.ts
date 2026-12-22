@@ -115,16 +115,16 @@ export const SECTION_TYPES: SectionType[] = [
   },
   {
     id: "rails", label: "Product rows", category: "Store sections", singleton: true, removable: true,
-    description: "Bestsellers, new arrivals, offers and coming soon, as swipeable rows (a small store shows one grid instead).",
+    description: "Trending, bestsellers, new arrivals, offers and coming soon, as swipeable rows (a small store shows one grid instead).",
     fields: common(
       [f("Content", "grid_heading", "text", "Heading for a small store's grid", "Shop the collection", { maxLength: 120 }), f("Content", "heading_size", "select", "Heading size", "medium", { options: SIZES }),
         f("Content", "heading_align", "select", "Heading alignment", "left", { options: ALIGNS })],
-      [f("Layout", "show_bestsellers", "checkbox", "Show Bestsellers", true), f("Layout", "show_new", "checkbox", "Show New arrivals", true),
+      [f("Layout", "show_trending", "checkbox", "Show Trending", true), f("Layout", "show_bestsellers", "checkbox", "Show Bestsellers", true), f("Layout", "show_new", "checkbox", "Show New arrivals", true),
         f("Layout", "show_offers", "checkbox", "Show On offer", true), f("Layout", "show_soon", "checkbox", "Show Coming soon", true),
         f("Layout", "limit", "range", "Products per row", 10, { min: 4, max: 12, step: 1 }),
         f("Layout", "card_width", "range", "Card width", 216, { min: 160, max: 320, step: 4, unit: "px", help: "A narrower card shows more of the row." })],
       COLOURS, sectionFields()),
-    summary: (s) => ["bestsellers", "new", "offers", "soon"].filter((k) => s[`show_${k}`]).join(", ") || "No rows switched on",
+    summary: (s) => ["trending", "bestsellers", "new", "offers", "soon"].filter((k) => s[`show_${k}`]).join(", ") || "No rows switched on",
   },
   {
     id: "collection-rows", label: "Bundle rows", category: "Store sections", singleton: true, removable: true,

@@ -20,7 +20,7 @@ const BULK_LIMIT = 200;
 /** Bulk actions from the products list: set the status of, or delete, several first-party products at once. */
 async function bulk(form: FormData) {
   const op = form.get('op');
-  if (!isStatusChoice(op) && op !== 'delete') throw new PublishingError('Choose a bulk action.');
+  if (!isStatusChoice(op) && op !== 'delete' && op !== 'trending-add' && op !== 'trending-remove') throw new PublishingError('Choose a bulk action.');
   if ([...form.keys()].some(key => !['action', 'op', 'slugs', 'confirmed', 'back'].includes(key)) || form.getAll('op').length !== 1) throw new PublishingError('Invalid product fields.');
   const slugs = [...new Set(form.getAll('slugs').map(v => textField(v, 101, true)))];
   if (!slugs.length) throw new PublishingError('Select at least one product.');
@@ -40,6 +40,15 @@ async function bulk(form: FormData) {
     if (removed.length) await releaseQuietly(before);
     const kept = slugs.length - removed.length;
     return `Deleted ${removed.length} of ${slugs.length} products.` + (kept ? ` ${kept} kept: products with orders, wishlists or developer submissions cannot be deleted; set them to Hidden instead.` : '');
+  }
+  if (op === 'trending-add' || op === 'trending-remove') {
+    const add = op === 'trending-add';
+    const changed = await sql`with changed as (
+      update books set facts = case when ${add}::boolean then coalesce(facts,'{}'::jsonb) || '{"_trending":"true"}'::jsonb else coalesce(facts,'{}'::jsonb) - '_trending' end
+      where slug = any(${slugs}::text[]) and not coalesce(third_party,false) returning slug
+    ), audit as (insert into events(order_id,type,payload) select null,'admin.book.updated',jsonb_build_object('slug',slug,'trending',${add}::boolean) from changed)
+    select slug from changed`;
+    return `${changed.length} ${changed.length === 1 ? 'product' : 'products'} ${add ? 'added to' : 'removed from'} Trending.`;
   }
   // One at a time: a product that cannot go on sale yet is reported by name and the rest still change.
   const failed: string[] = [];
@@ -102,7 +111,7 @@ export async function POST(req: Request) {
       : action === 'status' ? ['action', 'slug', 'status']
       : action === 'price' ? ['action', 'slug', 'price']
       : ['action', 'slug', 'title', 'subtitle', 'price_inr', 'publisher', 'isbn', 'pages', 'year', 'cover', 'description', 'long_description', 'authorship', 'facts', 'highlights', 'active',
-         'category_slug', 'release_date', 'language', 'edition', 'file_format', 'author_slug', 'gst_rate', 'gst_mode', 'soon_price'];
+         'category_slug', 'release_date', 'language', 'edition', 'file_format', 'author_slug', 'gst_rate', 'gst_mode', 'soon_price', 'trending'];
     if (!['save', 'release', 'archive', 'restore', 'create', 'pricing', 'status', 'price', 'delete'].includes(String(action)) || [...form.keys()].some(key => !allowed.includes(key) || form.getAll(key).length !== 1)) throw new PublishingError('Invalid product fields.');
     if (action === 'delete') {
       if (form.get('confirmed') !== 'on') throw new PublishingError('Confirm permanent deletion.');
@@ -230,7 +239,7 @@ export async function POST(req: Request) {
       if (gstModeRaw && gstModeRaw !== 'intra' && gstModeRaw !== 'inter') throw new PublishingError('Supply type must be intra-state, inter-state or the store default.');
       const soonPrice = textField(form.get('soon_price'), 10);
       if (soonPrice && soonPrice !== 'show' && soonPrice !== 'hide') throw new PublishingError('Choose whether to show the price while Coming soon.');
-      const gstFact = { ...(soonPrice === 'hide' ? { _hide_price: 'true' } : {}), ...(gstRaw ? { _gst_rate: String(Number(gstRaw)) } : {}), ...(gstModeRaw ? { _gst_mode: gstModeRaw } : {}) };
+      const gstFact = { ...(form.get('trending') === 'on' ? { _trending: 'true' } : {}), ...(soonPrice === 'hide' ? { _hide_price: 'true' } : {}), ...(gstRaw ? { _gst_rate: String(Number(gstRaw)) } : {}), ...(gstModeRaw ? { _gst_mode: gstModeRaw } : {}) };
 
       const rows = await sql`with changed as (
         update books set
@@ -243,7 +252,7 @@ export async function POST(req: Request) {
           facts            = (
             select coalesce(jsonb_object_agg(k, v), '{}'::jsonb)
             from jsonb_each(coalesce(books.facts, '{}'::jsonb)) as t(k, v)
-            where left(k,1) = '_' and k not in ('_gst_rate', '_gst_mode', '_hide_price')
+            where left(k,1) = '_' and k not in ('_gst_rate', '_gst_mode', '_hide_price', '_trending')
           ) || ${JSON.stringify(facts)}::jsonb || ${JSON.stringify(gstFact)}::jsonb,
           authorship       = ${authorship || null},
           price_inr        = ${pricePaise},

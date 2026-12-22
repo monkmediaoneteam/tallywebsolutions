@@ -250,7 +250,8 @@
 .admin-metis .am-pick-bar span { margin-right: auto; }
 .admin-metis .am-pick-bar button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--brand); font-weight: 500; }
 .admin-metis .am-bulk { position: fixed; inset: auto 0 0; z-index: 35; display: grid; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: #fff; box-shadow: 0 -6px 20px rgb(0 0 0 / .08); }
-.admin-metis .am-bulk > div { display: flex; gap: 6px; }
+.admin-metis .am-bulk > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)) 44px; gap: 6px; }
+.admin-metis .am-bulk > div > .btn-danger { grid-column: -2; grid-row: 1; }
 .admin-metis .am-bulk .btn { flex: 1 1 auto; justify-content: center; padding-inline: 8px; white-space: nowrap; }
 .admin-metis .am-bulk .btn-danger { flex: none; width: 44px; }
 .admin-metis .am-menu-pos { z-index: 80; }

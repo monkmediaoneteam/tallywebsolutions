@@ -1,8 +1,8 @@
 "use client";
 import { Menu } from "@base-ui/react/menu";
-import { ArrowDown, ArrowUp, Copy, Ellipsis, ExternalLink, Eye, EyeOff, List, Mail, Pencil, Phone, Plus, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
+import { TrendingUp, ArrowDown, ArrowUp, Copy, Ellipsis, ExternalLink, Eye, EyeOff, List, Mail, Pencil, Phone, Plus, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
 
-const ICONS: Record<string, LucideIcon> = { up: ArrowUp, down: ArrowDown, copy: Copy, open: ExternalLink, show: Eye, hide: EyeOff, list: List, mail: Mail, edit: Pencil, call: Phone, add: Plus, reset: RotateCcw, delete: Trash2 };
+const ICONS: Record<string, LucideIcon> = { up: ArrowUp, down: ArrowDown, copy: Copy, open: ExternalLink, show: Eye, hide: EyeOff, list: List, mail: Mail, edit: Pencil, call: Phone, add: Plus, reset: RotateCcw, delete: Trash2, trend: TrendingUp };
 
 /** One action: a link, a form post, or (inside client components) a function. Plain data, so server pages can pass it. */
 export type RowAction = {
