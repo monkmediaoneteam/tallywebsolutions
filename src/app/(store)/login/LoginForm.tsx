@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import PasswordField from '@/components/PasswordField';
 import { useState } from 'react';
 
 type Phase = 'idle' | 'busy' | 'unverified' | 'error';
@@ -74,7 +75,7 @@ export default function LoginForm({ next, googleEnabled }: { next: string; googl
       <div><label className="field-label" htmlFor="email">Email address</label>
         <input className="field-input" id="email" name="email" type="email" required autoComplete="email" maxLength={254} disabled={busy} /></div>
       <div><label className="field-label" htmlFor="password">Password</label>
-        <input className="field-input" id="password" name="password" type="password" required autoComplete="current-password" maxLength={128} disabled={busy} /></div>
+        <PasswordField id="password" name="password" required autoComplete="current-password" maxLength={128} disabled={busy} /></div>
       <button className="btn btn-primary w-full justify-center" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
       {message && <p role="status" className="text-sm text-ink-soft">{message}</p>}
       {phase === 'unverified' && <button type="button" className="text-link" onClick={resendVerification}>Send the verification link again</button>}

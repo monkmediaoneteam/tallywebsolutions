@@ -189,10 +189,10 @@ export async function saveContent(section: ContentSection, id: string, expected:
 
 // A bundle's price rules from the form: a discount percent (0 to 90) and/or an exact price in rupees that wins over it.
 function bundleRules(input: Record<string, unknown>): { percent: number | null; fixed: number | null } {
-  const percentText = String(input.discount_percent ?? "").trim(), priceText = String(input.fixed_price ?? "").trim().replace(/^₹s*/, "").replace(/,/g, "");
+  const percentText = String(input.discount_percent ?? "").trim(), priceText = String(input.fixed_price ?? "").trim().replace(/^₹\s*/, "").replace(/,/g, "");
   const percent = percentText === "" ? null : Number(percentText);
   if (percent !== null && (!Number.isInteger(percent) || percent < 0 || percent > 90)) throw new ContentError("The discount is a whole number from 0 to 90.");
-  if (priceText !== "" && !/^d{1,7}(.d{1,2})?$/.test(priceText)) throw new ContentError("The exact price is an amount in rupees, like 2499.");
+  if (priceText !== "" && !/^\d{1,7}(\.\d{1,2})?$/.test(priceText)) throw new ContentError("The exact price is an amount in rupees, like 2499.");
   const fixed = priceText === "" ? null : Math.round(Number(priceText) * 100);
   return { percent, fixed: fixed && fixed > 0 ? fixed : null };
 }

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import PasswordField from '@/components/PasswordField';
 import { useState } from 'react';
 import PhoneInput, { type PhoneCountry } from '@/components/PhoneInput';
 
@@ -74,9 +75,9 @@ export default function SignupForm({ next, countries, googleEnabled }: { next: s
       <div className="sm:col-span-2"><label className="field-label" htmlFor="email">Email address</label>
         <input className="field-input" id="email" name="email" type="email" required maxLength={254} autoComplete="email" disabled={busy} /></div>
       <div><label className="field-label" htmlFor="password">Password</label>
-        <input className="field-input" id="password" name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" disabled={busy} /></div>
+        <PasswordField id="password" name="password" required minLength={8} maxLength={128} autoComplete="new-password" disabled={busy} /></div>
       <div><label className="field-label" htmlFor="confirmPassword">Confirm password</label>
-        <input className="field-input" id="confirmPassword" name="confirmPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" disabled={busy} /></div>
+        <PasswordField id="confirmPassword" name="confirmPassword" required minLength={8} maxLength={128} autoComplete="new-password" disabled={busy} /></div>
       <div className="sm:col-span-2 space-y-4">
         <button className="btn btn-primary w-full justify-center" disabled={busy}>{busy ? 'Creating account...' : 'Create account'}</button>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
