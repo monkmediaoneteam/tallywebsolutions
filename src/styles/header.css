@@ -66,6 +66,11 @@
     .header-search { order: 3; flex-basis: 100%; max-width: none; }
     .search-key { display: none; }
   }
+  /* Keeps the account, wishlist and cart icons beside the logo on the narrowest phones. */
+  @media (max-width: 340px) {
+    .header-row { column-gap: 6px; }
+    .header-icons { gap: 0; }
+  }
 }
 
 /* Phones: the header slides away while scrolling down and comes back when scrolling up. It stays while search or a menu has focus. */
