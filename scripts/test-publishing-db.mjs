@@ -180,6 +180,16 @@ try {
   await c.saveContent('testimonials', 'm4', null, { title: 'Test testimonial', body: 'Quote fixture', status: 'published', payload: { attribution: 'Test attribution' } });
   await c.saveContent('collections', '', null, { title: 'A shelf', slug: 'a-shelf', status: 'published', book_slugs: ['released-title', 'existing-title'] });
   await assert.rejects(c.saveContent('collections', '', null, { title: 'Invalid shelf', slug: 'bad-shelf', book_slugs: ['missing-book'] }));
+  // An exact bundle price saves in paise, with or without the rupee sign, commas or paise; anything else is refused and nothing changes.
+  const priced = async (fixed_price) => {
+    const [{ v }] = (await db.query(`select updated_at::text v from content_collections where slug='a-shelf'`)).rows;
+    await c.saveContent('collections', 'a-shelf', v, { title: 'A shelf', slug: 'a-shelf', status: 'published', book_slugs: ['released-title', 'existing-title'], fixed_price });
+  };
+  const savedPrice = async () => (await db.query(`select facts->>'_bundle_price' p from books where slug='a-shelf'`)).rows[0].p;
+  for (const [typed, paise] of [['2499', '249900'], ['₹ 2,499.50', '249950'], ['₹999', '99900']]) { await priced(typed); assert.equal(await savedPrice(), paise, typed); }
+  for (const bad of ['abc', 'ddd', '24.999', '12345678']) await assert.rejects(priced(bad), /amount in rupees/);
+  assert.equal(await savedPrice(), '99900', 'a refused price changes nothing');
+  await priced(''); assert.equal(await savedPrice(), null, 'clearing it returns to the discount');
   const publicContent = await c.getPublicContent();
   assert.deepEqual(publicContent.modules.map(m => m.id), ['m3', 'm4']);
   assert.deepEqual(publicContent.collections[0].book_slugs, ['released-title', 'existing-title']);
